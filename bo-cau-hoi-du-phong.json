@@ -1,0 +1,824 @@
+[
+  {
+    "q": "Hiện nay, có 2 đường dùng của thuốc giảm đường huyết:",
+    "o": [
+      "Tiêm, đặt trực tràng",
+      "Uống, đặt dưới lưỡi",
+      "Đặt dưới lưỡi, đặt trực tràng",
+      "Uống, tiêm"
+    ],
+    "a": 3
+  },
+  {
+    "q": "Nhóm thuốc có tác dụng chủ yếu làm giảm đường huyết sau ăn là:",
+    "o": [
+      "ức chế kênh SGLT2",
+      "Biguanid",
+      "Sulfonylurea",
+      "Ức chế alpha glucosidase"
+    ],
+    "a": 3
+  },
+  {
+    "q": "Bệnh nhân đái tháo đường típ 2 nên tập thể dục với tần suất:",
+    "o": [
+      "Ít nhất 3 ngày/tuần",
+      "Ít nhất 6 ngày/tuần",
+      "Ít nhất 4 ngày/tuần",
+      "Ít nhất 5 ngày/tuần"
+    ],
+    "a": 3
+  },
+  {
+    "q": "Tình trạng kháng insulin được thấy ở hầu hết các bệnh nhân đái tháo đường:",
+    "o": [
+      "Thể đặc biệt",
+      "Típ 2",
+      "Thai nghén",
+      "Típ 1"
+    ],
+    "a": 0
+  },
+  {
+    "q": "Lovastatin không có tác dụng:",
+    "o": [
+      "Giảm LDL và VLDL trong huyết tương",
+      "Giảm triglycerid.",
+      "Tăng nồng độ apolipoprotein B.",
+      "Tăng vừa phải HDL"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Định tính các sulfonylure điều trị đái tháo đường bằng phương pháp chung:",
+    "o": [
+      "Đo năng suất quay cực với dung dịch natri carbonat",
+      "Thuỷ phân trong môi trường kiềm giải phóng NH3 làm xanh giấy quì",
+      "Đun nóng dung dịch chế phẩm đến 60°C rồi thêm dung dịch thủy ngân (II) acetat sẽ xuất hiện tủa trắng",
+      "Tất cả đều đúng"
+    ],
+    "a": 1
+  },
+  {
+    "q": "Metformin là thuốc điều trị đái tháo đường thuộc nhóm:",
+    "o": [
+      "Biguanid",
+      "Sulfonylurea",
+      "Thiazolidindion",
+      "Thuốc ức chế DPP -4"
+    ],
+    "a": 0
+  },
+  {
+    "q": "Nhận định đúng khi cần giảm cân nặng cho bệnh nhân đái tháo đường típ 2:",
+    "o": [
+      "Khẩu phần ăn nên giảm dần, giảm từng giai đoạn, không giảm đột ngột",
+      "Khẩu phần ăn nên giảm trên 500kcal/ngày nếu bệnh nhân thừa quá nhiều cân và chế độ ăn quá thừa calo",
+      "Bệnh nhân gầy vẫn cần ăn thâm hụt calo",
+      "Năng lượng ăn vào nên nhỏ hơn năng lượng tiêu hao"
+    ],
+    "a": 0
+  },
+  {
+    "q": "Trong điều trị đái tháo đường típ 2 cần kiểm soát bệnh đồng mắc, đặc biệt là:",
+    "o": [
+      "Viêm loét dạ dày – tá tràng, viêm cầu thận cấp",
+      "Viêm loét dạ dày – tá tràng, tăng huyết áp",
+      "Suy thận, viêm cầu thận cấp",
+      "Tăng huyết áp, rối loạn lipid máu"
+    ],
+    "a": 3
+  },
+  {
+    "q": "Bệnh đái tháo đường thai kỳ được chẩn đoán lần đầu trong giai đoạn:",
+    "o": [
+      "Cả B và C",
+      "3 tháng giữa thai kỳ",
+      "3 tháng cuối thai kỳ",
+      "3 tháng đầu thai kỳ"
+    ],
+    "a": 0
+  },
+  {
+    "q": "Insulin có tác dụng giảm nồng độ đường trong máu theo cơ chế:",
+    "o": [
+      "Thúc đẩy phân hủy glycogen thành glucose và làm chậm hấp thu glucose ở ruột non",
+      "Giúp glucose dễ thâm nhập vào tế bào và thúc đẩy chuyển glucose thành glycogen",
+      "Thúc đẩy chuyển glucose thành glycogen và tăng đào thải glucose",
+      "Làm chậm hấp thu glucose ở ruột non và tăng đào thải glucose"
+    ],
+    "a": 1
+  },
+  {
+    "q": "Chỉ định của Acid nicotinic (vitamin PP):",
+    "o": [
+      "Tăng huyết áp",
+      "Đái tháo đường",
+      "Suy giảm miễn dịch",
+      "Tăng lipoprotein máu"
+    ],
+    "a": 3
+  },
+  {
+    "q": "Nhóm thiazolidindion không còn tác dụng giảm đường huyết khi cơ thể không còn khả năng tiết insulin",
+    "o": [
+      "Đúng",
+      "Sai"
+    ],
+    "a": 1
+  },
+  {
+    "q": "Glucobay là biệt dược của:",
+    "o": [
+      "Acarbose",
+      "Gliclazid",
+      "Glipirid",
+      "Metformin"
+    ],
+    "a": 0
+  },
+  {
+    "q": "Nguyên tắc điều trị đái tháo đường típ 2:",
+    "o": [
+      "Kiểm soát tăng huyết áp, kiểm soát rối loạn lipid máu, kiểm soát đường trong nước tiểu",
+      "Bắt đầu bằng dùng 1 thuốc uống hạ đường huyết",
+      "Dịch vụ tư vấn dinh dưỡng, hoạt động thể lực, tự theo dõi, hỗ trợ điều trị nên được triển khai",
+      "Cần bắt đầu chỉ định thuốc ngay từ khi có chẩn đoán xác định"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Chỉ định của các sulfonylure điều trị đái tháo đường là:",
+    "o": [
+      "Đái tháo đường típ II kèm suy gan, suy thận",
+      "Đái tháo đường típ 1",
+      "Đái tháo đường thai kỳ",
+      "Tất cả đều sai"
+    ],
+    "a": 3
+  },
+  {
+    "q": "Biệt dược của metformin là:",
+    "o": [
+      "Diamicron",
+      "Glyburid",
+      "Glucophage",
+      "Januvia"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Thuốc tiêm điều trị đái tháo đường có:",
+    "o": [
+      "Insulin và nhóm đồng vận thụ thể GLP-1",
+      "Repaglinide",
+      "Ức chế DPP 4 và nhóm đồng vận thủ thể GLP-1",
+      "Insulin"
+    ],
+    "a": 0
+  },
+  {
+    "q": "Tác dụng của Insulin:",
+    "o": [
+      "Tăng glucose huyết, kích thích tạo mỡ, kích thích tổng hợp protein",
+      "Giảm glucose huyết, ức chế tổng hợp protein",
+      "Tăng thải trừ glucose qua thận, ức chế tạo mỡ",
+      "Giảm glucose huyết, kích thích tạo mỡ, kích thích tổng hợp protein"
+    ],
+    "a": 3
+  },
+  {
+    "q": "Đường dùng của insulin thường được sử dụng:",
+    "o": [
+      "Truyền tĩnh mạch",
+      "Tiêm bắp",
+      "Tiêm dưới da",
+      "Tiêm tĩnh mạch"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Dapagliflozin có tác dụng giảm glucose máu là do:",
+    "o": [
+      "Tăng bài tiết glucose qua thận",
+      "Giảm hấp thu glucose trong thức ăn",
+      "Tăng phân ủy glucose",
+      "Cả 3 đáp án trên đều đúng"
+    ],
+    "a": 0
+  },
+  {
+    "q": "Để không làm tăng đường huyết nhiều sau ăn và không làm hạ đường huyết xa bữa ăn, bệnh nhân đái tháo đường nên:",
+    "o": [
+      "Ăn ít bữa (2-3 bữa/ngày)",
+      "Chia nhỏ bữa ăn (4-5 bữa/ngày)",
+      "Ăn nhiều rau xanh",
+      "Cả B và C"
+    ],
+    "a": 3
+  },
+  {
+    "q": "Hormon có liên quan nhiều đến bệnh đái tháo đường:",
+    "o": [
+      "Glucagon",
+      "Insulin",
+      "Adrenalin",
+      "Hydrocortison"
+    ],
+    "a": 1
+  },
+  {
+    "q": "Đường dùng của metformin:",
+    "o": [
+      "Uống",
+      "Tiêm tĩnh mạch",
+      "Tiêm bắp",
+      "Tiêm dưới da"
+    ],
+    "a": 0
+  },
+  {
+    "q": "Chọn phát biểu đúng khi nói về nguyên tắc dinh dưỡng cho bệnh nhân đái tháo đường:",
+    "o": [
+      "Nên lựa chọn các loại rau dạng củ như củ cải, khoai tây",
+      "Bệnh nhân cần hạn chế tối đa tinh bột để hạn chế làm tăng đường huyết",
+      "Nên chọn chế độ ăn đơn giản, không quá đắt tiền",
+      "Nếu bệnh nhân đang ăn chế độ ăn quá nhiều tinh bột, cần cắt giảm lượng tinh bột ngay lập tức để kiểm soát đường huyết"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Chỉ định của acarbose là:",
+    "o": [
+      "Tăng huyết áp",
+      "Đái tháo đường típ 2",
+      "Loét dạ dày, tá tràng",
+      "Đái tháo đường típ 1"
+    ],
+    "a": 1
+  },
+  {
+    "q": "Tác dụng của gliclazid là:",
+    "o": [
+      "Tăng đường huyết",
+      "Giảm cholesterol máu",
+      "Hạ huyết áp",
+      "Hạ đường huyết"
+    ],
+    "a": 3
+  },
+  {
+    "q": "Trong phác đồ điều trị đái tháo đường típ 2, sử dụng sớm insulin nên cân nhắc nếu mức glucose huyết rất cao ≥300 mg/dL (16.7 mmol/L):",
+    "o": [
+      "Đúng",
+      "Sai"
+    ],
+    "a": 0
+  },
+  {
+    "q": "Chỉ định của ezetimib là:",
+    "o": [
+      "Tăng huyết áp",
+      "Tăng lipid huyết nguyên phát",
+      "Loét dạ dày, tá tràng",
+      "Đái tháo đường típ 2"
+    ],
+    "a": 1
+  },
+  {
+    "q": "Chỉ định của Gemfibrozil là:",
+    "o": [
+      "Tăng lipoprotein máu típ IV và V",
+      "Tăng lipoprotein máu típ II và III",
+      "Tất cả đều đúng",
+      "Tăng triglycerid nặng kèm giảm HDL-c hoặc không"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Một số thuốc điều trị rối loạn lipid máu thuộc dẫn xuất của acid fibric:",
+    "o": [
+      "Gemgibrozil, fenofibrat, benzafibrat",
+      "Ciprofibrat, colestipol, neomycin",
+      "Simvastatin, lovastatin, pravastatin",
+      "Probucol, dioparin, acid oxiniacic"
+    ],
+    "a": 0
+  },
+  {
+    "q": "Chọn đáp án đúng khi nói về pioglitazon:",
+    "o": [
+      "Pioglitazon không làm hạ glucose huyết khi dùng đơn độc",
+      "Pioglitazon có tác dụng làm giảm đường huyết mạnh hơn insulin",
+      "Pioglitazon chỉ được dùng đơn độc",
+      "Pioglitazon làm giảm nguy cơ thiếu máu ở phụ nữ"
+    ],
+    "a": 0
+  },
+  {
+    "q": "Do có nhân azabicyclooctyl nên gliclazid có tính............ khá mạnh:",
+    "o": [
+      "Oxy hóa",
+      "Acid",
+      "Khử",
+      "Base"
+    ],
+    "a": 3
+  },
+  {
+    "q": "Tỉ lệ người mắc bệnh đái tháo đường nhiều nhất thuộc loại:",
+    "o": [
+      "Đái tháo đường típ 1",
+      "Đái tháo đường đặc biệt",
+      "Đái tháo đường típ 2",
+      "Đái tháo đường thai kỳ"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Tác dụng không mong muốn của các thuốc giảm lipid máu dẫn xuất acid fibric TRỪ:",
+    "o": [
+      "Tăng huyết áp",
+      "Rối loạn tiêu hoá",
+      "Rối loạn thần kinh trung ương",
+      "Đau cơ, viêm tim, teo cơ"
+    ],
+    "a": 0
+  },
+  {
+    "q": "Tác dụng của thuốc dapagliflozin:",
+    "o": [
+      "Giảm glucose huyết do tăng bài tiết qua thận",
+      "Giảm cholesterol máu",
+      "Kích thích tuyến tụy bài tiết insulin",
+      "Tăng glucose huyết"
+    ],
+    "a": 0
+  },
+  {
+    "q": "Tác dụng không mong muốn của ezetimib là:",
+    "o": [
+      "Tăng enzym gan, loét dạ dày",
+      "Đau cơ, yếu cơ, tiêu cơ vân cấp",
+      "Thần kinh suy nhược, mệt mỏi, đau bụng, ỉa chảy, tăng enzym gan...",
+      "Ảnh hưởng sự phát triển của xương, sụn"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Insulin chế phẩm tiêm được bảo quản:",
+    "o": [
+      "Ở nhiệt độ thường",
+      "Nhiệt độ ≥25°C",
+      "Ở nhiệt độ 2°C đến 8°C",
+      "Ở nhiệt độ < 0°C"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Bệnh đái tháo đường gây tăng glucose huyết cấp tính.",
+    "o": [
+      "Đúng",
+      "Sai"
+    ],
+    "a": 1
+  },
+  {
+    "q": "Sitagliptin là thuốc có tác dụng giống incretin thuộc nhóm:",
+    "o": [
+      "Thuốc đồng vận thụ thể GLP – 1",
+      "Thuốc ức chế DPP – 4",
+      "Ức chế alpha glucosidase",
+      "Các Thiazolidindion"
+    ],
+    "a": 1
+  },
+  {
+    "q": "Đối với bệnh nhân đái tháo đường tăng hoạt động thể lực giúp làm:",
+    "o": [
+      "Giảm nguy cơ tim mạch",
+      "Kiểm soát cân nặng",
+      "Tất cả các ý trên",
+      "Giảm đường huyết"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Bệnh nhân điều trị rối loạn lipid máu, đang dùng simvastatin chống chỉ định phối hợp với:",
+    "o": [
+      "Fenofibrat",
+      "Metoprolol",
+      "Clarithromycin",
+      "Metformin"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Ở Bệnh nhân đái tháo đường cần giảm cân, mức năng lượng khẩu phần ăn giảm dần:",
+    "o": [
+      "250-500 kcal/ngày",
+      "400-600 kcal/ngày",
+      "100-200 kcal/ngày",
+      "200-300 kcal/ngày"
+    ],
+    "a": 0
+  },
+  {
+    "q": "Thuốc thuộc nhóm sulfonylure điều trị đái tháo đường:",
+    "o": [
+      "Sitagliptin",
+      "Glyclazid",
+      "Metformin",
+      "Repaglinide"
+    ],
+    "a": 1
+  },
+  {
+    "q": "Thuốc có tác dụng làm giảm đường huyết sau ăn là:",
+    "o": [
+      "Sitagliptin",
+      "Metformin",
+      "Gliclazid",
+      "Acarbose"
+    ],
+    "a": 3
+  },
+  {
+    "q": "Tác dụng của pioglitazon là:",
+    "o": [
+      "Làm giảm nguy cơ suy tim",
+      "Giảm đường huyết và tăng HDL",
+      "Gây chán ăn, nên dẫn tới giảm cân",
+      "Giảm đường huyết và HDL"
+    ],
+    "a": 1
+  },
+  {
+    "q": "Insulin là hormon có cấu trúc:",
+    "o": [
+      "Steroid",
+      "Peptid",
+      "Glucid",
+      "Lipid"
+    ],
+    "a": 1
+  },
+  {
+    "q": "Bệnh nhân đái tháo đường nên được kiểm tra các biến cố có thể ảnh hưởng bởi vận động thể lực cường độ cao:",
+    "o": [
+      "Đúng",
+      "Sai"
+    ],
+    "a": 0
+  },
+  {
+    "q": "Chống chỉ định của acarbose là :",
+    "o": [
+      "Quá mẫn với acarbose,",
+      "Suy gan, tăng men gan, phụ nữ có thai, cho con bú",
+      "Bệnh lý đường ruột (viêm, loét), người dễ bị thoát vị,",
+      "Tất cả đều đúng"
+    ],
+    "a": 3
+  },
+  {
+    "q": "Tư vấn, hỗ trợ, can thiệp thay đổi lối sống trong điều trị đái tháo đường típ 2 áp dụng cho người bệnh:",
+    "o": [
+      "Không có bệnh đồng mắc",
+      "Trẻ tuổi, mới được chẩn đoán",
+      "Thuộc mọi đối tượng",
+      "Chưa có biến chứng"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Gliclazid được định lượng bằng phương pháp đo ........(A) ..... trong môi trường khan",
+    "o": [
+      "Nitrit",
+      "Kiềm",
+      "Acid",
+      "Bạc"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Định lượng các sulfonylure điều trị đái tháo đường bằng phương pháp chung là:",
+    "o": [
+      "Đo bạc, đo phổ UV, HPLC",
+      "Đo phổ IR, phổ UV, HPLC",
+      "Đo kiềm, đo phổ UV, HPLC",
+      "Đo acid, đo phổ UV, HPLC"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Bệnh nhân đái tháo đường có biến chứng võng mạc tăng sinh nên tránh hoạt động tập luyện thể lực nào sau đây?",
+    "o": [
+      "Bơi lội",
+      "Cử tạ",
+      "Đi bộ",
+      "Aerobic"
+    ],
+    "a": 1
+  },
+  {
+    "q": "Thuốc nên lựa chọn cho bệnh nhân có chỉ số xét nghiệm cholesterol toàn phần 7,1 mmol/l (bình thường <5,2 mmol/l) là:",
+    "o": [
+      "Vitamin PP",
+      "Fenofibrat",
+      "Omega 3",
+      "Simvastatin"
+    ],
+    "a": 3
+  },
+  {
+    "q": "Loại hormon tuyến tụy có tác dụng đối kháng với insulin là:",
+    "o": [
+      "Lipocain",
+      "Somatostatin",
+      "Glucagon",
+      "Cả A và B"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Nguyên tắc cơ bản trong chế độ ăn cho bệnh đái tháo đường:",
+    "o": [
+      "Không làm tăng đường huyết nhiều sau ăn và cả xa bữa ăn",
+      "Cắt giảm đường",
+      "Cắt giảm carbohydrat",
+      "Đảm bảo cung cấp đủ dinh dưỡng cân bằng cả về số lượng và chất lượng"
+    ],
+    "a": 3
+  },
+  {
+    "q": "Tính chất chung của các sulfonylure điều trị đái tháo đường điều trị đái tháo đường là:",
+    "o": [
+      "Dễ bị thủy phân trong môi trường kiềm",
+      "Có tính acid yếu",
+      "Có khả năng hấp thu UV, IR",
+      "Tất cả đều đúng"
+    ],
+    "a": 3
+  },
+  {
+    "q": "Mục tiêu điều trị đái tháo đường típ 2 là đưa chỉ số HbA1c có thể thấp hơn 6.5% ở:",
+    "o": [
+      "Tất cả đối tượng người bệnh",
+      "Bệnh nhân trẻ, mới chẩn đoán, không có bệnh lý tim mạch, nguy cơ hạ glucose máu thấp",
+      "Phụ nữ có thai, phụ nữ cho con bú",
+      "Bệnh nhân lớn tuổi, mắc bệnh đái tháo đường đã lâu, có nhiều bệnh lý đi kèm, có tiền sử hạ glucose máu nặng trước đó"
+    ],
+    "a": 1
+  },
+  {
+    "q": "Biệt dược của acarbose là:",
+    "o": [
+      "Januvia",
+      "Glucophage",
+      "Diamicron",
+      "Glucobay"
+    ],
+    "a": 3
+  },
+  {
+    "q": "Thuốc điều trị đái tháo đường có tác dụng ức chế alpha glucosidase:",
+    "o": [
+      "Glyburide",
+      "Sitagliptin",
+      "Acarbose",
+      "Insulin"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Ưu điểm của metformin khi sử dụng cho bệnh nhân đái tháo đường típ 2 là:",
+    "o": [
+      "Không gây tăng cân",
+      "Thuốc làm giảm glucose huyết (GH) nhưng không gây hạ GH.",
+      "Metformin còn làm giảm cholesterol máu",
+      "Tất cả đều đúng"
+    ],
+    "a": 3
+  },
+  {
+    "q": "Tên chung quốc tế của các thuốc giảm đường huyết ức chế DPP -4 thường có đuôi:",
+    "o": [
+      "Glinid",
+      "Id",
+      "Gliptin",
+      "Gliflozin"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Có thể kết hợp ciprofibrat với dẫn chất acid nicotinic và các resin làm giảm cholesterol máu.",
+    "o": [
+      "Đúng",
+      "Sai"
+    ],
+    "a": 0
+  },
+  {
+    "q": "Tác dụng chung của nhóm sulfonylure điều trị đái tháo đường:",
+    "o": [
+      "Tăng số lượng receptor của insulin ở các tế bào",
+      "Kích thích tế bào beta đảo tụy tăng sản xuất insulin",
+      "Ức chế nhẹ tác dụng của glucagon",
+      "Tất cả đều đúng"
+    ],
+    "a": 3
+  },
+  {
+    "q": "Điều trị cho bệnh nhân tăng LDL-c kết hợp tăng triglycerid nếu cần giảm nhanh triglycerid nên bắt đầu bằng:",
+    "o": [
+      "Các vitamin",
+      "Các omega",
+      "Các fibrat",
+      "Các statin"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Thuốc điều trị đái tháo đường có tác dụng kích thích bài tiết insulin:",
+    "o": [
+      "Sitagliptin",
+      "Acarbose",
+      "Metformin",
+      "Glimepirid"
+    ],
+    "a": 3
+  },
+  {
+    "q": "Mục tiêu điều trị bệnh đái tháo đường típ 2 ở người trưởng thành, không có thai là:",
+    "o": [
+      "HbA1c <7% và đỉnh glucose huyết mao mạch sau ăn 1-2 giờ < 11.1 mmol/lít",
+      "HbA1c < 7% và đỉnh glucose huyết mao mạch sau ăn 1-2 giờ < 10.0 mmol/lít",
+      "HbA1c <7% và glucose huyết mao mạch lúc đói < 7.0 mmol/lít",
+      "HbA1c < 6.5% và đỉnh glucose huyết mao mạch sau ăn 1-2 giờ < 7.0 mmol/lít"
+    ],
+    "a": 1
+  },
+  {
+    "q": "Biệt dược của glibenclamid là:",
+    "o": [
+      "Diamicron",
+      "DiaBeta",
+      "Novo-glyburid",
+      "Cả B và C đều đúng"
+    ],
+    "a": 3
+  },
+  {
+    "q": "Chống chỉ định của các sulfonylure điều trị đái tháo đường là:",
+    "o": [
+      "Đái tháo đường thai kì, suy tim",
+      "Đái tháo đường típ 2, phụ nữ có thai, suy gan, thận",
+      "Đái tháo đường típ 1, phụ nữ có thai, suy gan, thận",
+      "Đái tháo đường típ 2, phụ nữ có thai, người cho con bú"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Thuốc điều trị đái tháo đường không gây tăng cân cho bệnh nhân:",
+    "o": [
+      "Insulin",
+      "Pioglitazone",
+      "Metformin",
+      "Cả 3 đáp án trên đều đúng"
+    ],
+    "a": 2
+  },
+  {
+    "q": "HDL-cholesterol có tác dụng:",
+    "o": [
+      "Tăng nguy cơ xơ vữa mạch máu",
+      "Giảm được nguy cơ xơ vữa mạch máu",
+      "Tăng cholesterol máu",
+      "Tăng triglycerid máu"
+    ],
+    "a": 1
+  },
+  {
+    "q": "Phát biểu đúng về khuyến cáo hoạt động thể lực cho bệnh nhân đái tháo đường típ 2:",
+    "o": [
+      "Cần tập luyện liên tục tối thiểu 30 phút mỗi ngày",
+      "Bơi lội là hình thức vận động được ưu tiên nhất",
+      "Không nên đi bộ sau bữa ăn",
+      "Có thể chia nhỏ thời gian tập luyện trong ngày"
+    ],
+    "a": 3
+  },
+  {
+    "q": "Insulin có chỉ định ngay lần đầu tiên trong điều trị đái tháo đường khi:",
+    "o": [
+      "HbA1C trên 6,5% và mức glucose huyết lúc đói trên 11,0 mmol/l",
+      "HbA1C trên 9,0% và mức glucose huyết lúc đói trên 15,0 mmol/l",
+      "HbA1C trên 4,0% và mức glucose huyết lúc đói trên 5,0 mmol/l",
+      "HbA1C trên 6,0% và mức glucose huyết lúc đói trên 7,0 mmol/l"
+    ],
+    "a": 1
+  },
+  {
+    "q": "Khuyến cáo chung trong điều trị đái tháo đường típ 2 :",
+    "o": [
+      "Sử dụng thuốc giảm đường huyết là bắt buộc với tất cả bệnh nhân",
+      "Thay đổi lối sống đơn thuần khi mới chẩn đoán",
+      "Thay đổi lối sống là bắt buộc với tất cả bệnh nhân",
+      "Cả 3 phương án trên"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Trong thời gian sử dụng thuốc hạ lipid máu, nên bổ sung thuốc hỗ trợ và bảo vệ tế bào gan.",
+    "o": [
+      "Đúng",
+      "Sai"
+    ],
+    "a": 0
+  },
+  {
+    "q": "Các dẫn xuất của acid fibric hấp thu kém qua đường tiêu hoá khi uống thuốc trong bữa ăn",
+    "o": [
+      "Đúng",
+      "Sai"
+    ],
+    "a": 1
+  },
+  {
+    "q": "Thời điểm uống thuốc simvastatin nên vào:",
+    "o": [
+      "Bữa tối",
+      "Bữa chiều",
+      "Bữa sáng",
+      "Bữa trưa"
+    ],
+    "a": 0
+  },
+  {
+    "q": "Nên phối hợp với các resin – chelat hoá acid mật để giảm được liều lượng và tác dụng không mong muốn của acid nicotinic.",
+    "o": [
+      "Đúng",
+      "Sai"
+    ],
+    "a": 0
+  },
+  {
+    "q": "Bệnh đái tháo đường gây tăng glucose:",
+    "o": [
+      "Mạn tính",
+      "Cấp tính",
+      "Lúc đói",
+      "Sau ăn"
+    ],
+    "a": 0
+  },
+  {
+    "q": "Trước khi bắt đầu chương trình luyện tập thể lực, bệnh nhân đái tháo đường típ 2 nên được kiểm tra các biến chứng có thể ảnh hưởng bởi vận động thể lực cường độ cao:",
+    "o": [
+      "Đúng",
+      "Sai"
+    ],
+    "a": 1
+  },
+  {
+    "q": "Acarbose là thuốc điều trị đái tháo đường thuộc nhóm:",
+    "o": [
+      "Thuốc tác dụng giống incretin",
+      "Các sulfonylure điều trị đái tháo đường",
+      "Các chất ức chế alpha glucosidase",
+      "Insulin"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Thuốc được ưu tiên lựa chọn điều trị khởi đầu trong đái tháo đường típ 2 là:",
+    "o": [
+      "Metformin",
+      "Gliclazid",
+      "Glibenclamid",
+      "Insulin"
+    ],
+    "a": 0
+  },
+  {
+    "q": "Giá trị HbA1c có ý nghĩa phản ánh nồng độ trung bình của glucose máu hàng ngày trong:",
+    "o": [
+      "3 tháng trước đó",
+      "3 ngày trước đó",
+      "1 ngày trước đó",
+      "1 tháng trước đó"
+    ],
+    "a": 0
+  },
+  {
+    "q": "Định lượng metformin bằng phương pháp:",
+    "o": [
+      "Đo IR",
+      "Đo UV",
+      "Đo iod",
+      "Đo acid trong môi trường khan hoặc đo kiềm trong môi trường nước"
+    ],
+    "a": 3
+  }
+]
