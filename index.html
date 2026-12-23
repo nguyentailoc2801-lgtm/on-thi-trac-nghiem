@@ -73,7 +73,7 @@ const tk=s=>new Set(norm(s).replace(/[^\p{L}\p{N}\s]/gu,' ').split(/\s+/).filter
 const sim=(a,b)=>{let i=0;for(const w of a)if(b.has(w))i++;return i/(a.size+b.size-i||1)};
 const ov=(a,b)=>{let i=0;for(const w of a)if(b.has(w))i++;return i/(Math.min(a.size,b.size)||1)};
 const same=(a,b)=>sim(tk(a.q),tk(b.q))>=.9&&ov(tk(a.o.join(' ')),tk(b.o.join(' ')))>=.85;
-function merge(o,x){if(x.o.length>o.o.length){o.q=x.q;o.o=x.o;if(x.a!==null)o.a=x.a;o.ai=!!x.ai||!!o.ai;return true}if(x.a!==null&&x.o.length===o.o.length&&(o.a===null||x.ai)){o.a=x.a;o.ai=!!x.ai||!!o.ai;return true}if(x.ai)o.ai=true;return false}
+function merge(o,x){if(x.o.length>o.o.length){o.q=x.q;o.o=x.o;if(x.a!==null){o.a=x.a;o.ai=!!x.ai}return true}if(x.a!==null&&x.o.length===o.o.length&&(o.a===null||o.ai||!x.ai)){o.a=x.a;o.ai=!!x.ai;return true}if(x.ai)o.ai=true;return false}
 function parseMarked(t){
  const G='⟦ĐÚNG⟧',R='⟦SAI⟧',out=[];let c=null,pend=false,fill=null;
  const push=()=>{if(c){const q=c.q.join(' ').trim();if(q&&c.o.length>=2&&c.o.every(Boolean))out.push({q,o:c.o,a:c.a})}c=null};
@@ -131,14 +131,16 @@ const MOD='ontap_model';
 const gm=()=>{try{const saved=localStorage.getItem(MOD)||'';if(/tts|text-to-speech|audio|image|live|embedding/i.test(saved)){localStorage.removeItem(MOD);return''}return saved}catch(e){return''}};
 async function geminiProxy(payload){const r=await fetch(SB_URL+'/functions/v1/gemini-proxy',{method:'POST',headers:sbHeaders({'Content-Type':'application/json'}),body:JSON.stringify(payload)});const raw=await r.text();let j={};try{j=raw?JSON.parse(raw):{}}catch(e){j={raw}}if(!r.ok){const er=j.error;const m=(typeof er==='string'?er:(er&&er.message)||j.message||j.msg)||(j.raw?j.raw.slice(0,700):'Không có nội dung lỗi từ máy chủ');const code=er&&typeof er==='object'&&er.status?' ('+er.status+')':'';throw new Error('Gemini proxy '+r.status+code+': '+m)}return j}
 
-const PROMPT='Đọc ảnh hoặc khung hình bài trắc nghiệm. Trích đầy đủ nội dung câu hỏi và mọi lựa chọn A-F. Trước tiên nhận diện đáp án đúng đã được đánh dấu bằng khoanh tròn, tích, tô màu, chữ viết tay hoặc chú giải trên ảnh; không được nhầm lựa chọn người làm với đáp án đúng. Nếu ảnh không có dấu hiệu đáp án đúng rõ ràng, hãy tự giải câu hỏi bằng kiến thức chuyên môn và chọn phương án đúng nhất. Chỉ đặt a=null khi câu hỏi/đáp án bị cắt, thiếu dữ kiện hoặc thực sự không thể xác định. Bỏ qua câu bị cắt mất nội dung hoặc có dưới hai lựa chọn đọc được. Giữ nguyên tiếng Việt. Chỉ trả JSON thuần dạng [{"q":"...","o":["...","..."],"a":0}] với a là chỉ số từ 0 hoặc null.';
+const PROMPT='Đọc ảnh hoặc khung hình bài trắc nghiệm. Trích đầy đủ nội dung câu hỏi và mọi lựa chọn A-F. ƯU TIÊN TUYỆT ĐỐI đáp án có sẵn trên ảnh: dấu khoanh tròn, tích, tô màu/highlight, gạch chân, chữ viết tay, chú giải Đáp án, hoặc ký hiệu đáp án hiển thị. Nếu có dấu hiệu rõ ràng thì lấy đúng lựa chọn được đánh dấu, không tự giải lại. Chỉ khi KHÔNG có đáp án hiển thị/đánh dấu mới tự giải bằng kiến thức. Với mỗi câu, bắt buộc trả thêm marked:true nếu đáp án được đọc từ dấu/đáp án hiển thị trên ảnh hoặc video; marked:false nếu AI tự suy luận/giải. Không được đặt marked:false chỉ vì dấu đánh dấu không phải khoanh tròn; highlight, tick, màu, chữ viết tay đều tính là marked:true. Nếu không chắc dấu nào là đáp án thì marked:false. Chỉ đặt a:null khi không đủ dữ kiện. Bỏ qua câu bị cắt hoặc có dưới hai lựa chọn đọc được. Giữ nguyên tiếng Việt. Chỉ trả JSON thuần dạng [{"q":"...","o":["...","..."],"a":0,"marked":true}] trong đó a là chỉ số từ 0 hoặc null, marked là true/false.';
 async function errText(r){let m='';try{const j=await r.json();m=(j.error&&j.error.message)||''}catch(e){}const e=new Error('Lỗi '+r.status+(m?': '+m:''));e.fatal=[400,401,403,404].includes(r.status);return e}
 async function pickModel(){const j=await geminiProxy({action:'models'});const c=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/','')).filter(n=>/^gemini-.*flash/i.test(n)&&!/(tts|text-to-speech|audio|image|live|embedding)/i.test(n));if(!c.length)throw new Error('Không tìm thấy model Gemini Flash hỗ trợ generateContent. Hãy kiểm tra danh sách model của API key.');c.sort((a,b)=>{const rank=n=>/gemini-3\.5-flash-lite/i.test(n)?0:/gemini-3.*flash/i.test(n)?1:/gemini-2\.5-flash-lite/i.test(n)?2:/gemini-2\.5-flash/i.test(n)?3:4;return rank(a)-rank(b)});return c[0]}
 const b64=blob=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(String(f.result).split(',')[1]);f.onerror=no;f.readAsDataURL(blob)});
-function parseAI(t){t=t.replace(/```json|```/g,'');const s=t.indexOf('['),e=t.lastIndexOf(']');if(s<0||e<s)throw new Error('Không đọc được kết quả');return clean(JSON.parse(t.slice(s,e+1)))}
+function parseAI(t){t=t.replace(/```json|```/g,'');const s=t.indexOf('['),e=t.lastIndexOf(']');if(s<0||e<s)throw new Error('Không đọc được kết quả');const raw=JSON.parse(t.slice(s,e+1));return clean(raw.map(q=>({...q,ai:Number.isInteger(q.a)&&q.marked!==true})))}
+let lastGeminiRequestAt=0;
 async function gemini(blob,model){
+ const gap=Math.max(0,4300-(Date.now()-lastGeminiRequestAt));if(gap)await new Promise(r=>setTimeout(r,gap));
  const body={contents:[{parts:[{inlineData:{mimeType:blob.type||'image/jpeg',data:await b64(blob)}},{text:PROMPT}]}],generationConfig:{temperature:0,responseMimeType:'application/json'}};
- for(let t=0;t<3;t++){try{const j=await geminiProxy({action:'generate',model,body});const c=(j.candidates||[])[0],txt=((c&&c.content&&c.content.parts)||[]).map(p=>p.text||'').join('');if(!txt)throw new Error('Không có kết quả trả về (ảnh có thể bị chặn)');return parseAI(txt)}catch(e){if(!/429|503/.test(e.message)||t===2)throw e;await new Promise(z=>setTimeout(z,(t+1)*6000))}}
+ for(let t=0;t<3;t++){try{lastGeminiRequestAt=Date.now();const j=await geminiProxy({action:'generate',model,body});const c=(j.candidates||[])[0],txt=((c&&c.content&&c.content.parts)||[]).map(p=>p.text||'').join('');if(!txt)throw new Error('Không có kết quả trả về (ảnh có thể bị chặn)');return parseAI(txt)}catch(e){if(!/429|503/.test(e.message)||t===2)throw e;const m=e.message.match(/retry in ([0-9.]+)s/i);const wait=m?Math.ceil(Number(m[1])*1000)+1200:30000;await new Promise(z=>setTimeout(z,Math.min(65000,Math.max(10000,wait))))}}
  throw new Error('Gemini đang quá tải, hãy thử lại sau')}
 async function frames(f){
  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';const u=URL.createObjectURL(f);v.src=u;
@@ -183,10 +185,10 @@ async function runImages(files){
   if(!parts.length)throw new Error('Không tìm thấy ảnh/khung hình để phân tích');
   const sid=target();let i=0,done=0,tn=0,td=0,abort=false;const total=parts.length;
   const work=async()=>{while(i<total&&!abort){const p=parts[i++];
-    try{const qs=(await gemini(p,model)).map(q=>({...q,ai:Number.isInteger(q.a)}));const [n,d]=addQs(sid,qs);tn+=n;td+=d}
+    try{const qs=await gemini(p,model);const [n,d]=addQs(sid,qs);tn+=n;td+=d}
     catch(e){log+='Một phần bị lỗi: '+e.message+'\n';if(e.fatal)abort=true}
     done++;prog=`Đang phân tích ${done}/${total} phần...\n`;render(true)}};
-  await Promise.all([work(),work()]);prog='';
+  await work();prog='';
   // Keep successful imports quiet; AI answers are labeled in the question bank.
   if(!tn&&!td&&!log)log='Không tìm thấy câu hỏi hợp lệ trong tệp đã gửi.';
  }catch(e){prog='';log='Lỗi: '+(e&&e.message||'không xác định')+'\n'}
