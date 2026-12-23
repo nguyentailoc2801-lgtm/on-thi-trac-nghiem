@@ -51,6 +51,7 @@ textarea{width:100%}input[type=number]{width:90px}.full{width:100%}
 details summary{cursor:pointer;font-weight:600}
 .mo{display:flex;gap:8px;align-items:center;margin-bottom:6px}
 .drop{display:block;border:2px dashed var(--bd);border-radius:12px;padding:22px;text-align:center;color:var(--mut);cursor:pointer;margin:10px 0}
+.bar[hidden]{display:none!important}
 </style></head><body>
 <div class="wrap">
 <div class="tabs"><button data-t="add">Thêm câu hỏi</button><button data-t="bank">Bộ câu hỏi</button><button data-t="test">Làm bài</button></div>
@@ -96,6 +97,7 @@ function sbHeaders(extra={}){return {'apikey':SB_KEY,'Authorization':'Bearer '+S
 async function sbFetch(path,opts={}){const r=await fetch(SB_URL+path,{...opts,headers:sbHeaders(opts.headers||{})});if(!r.ok){let m='';try{m=(await r.json()).message||''}catch(e){}throw new Error('Supabase '+r.status+(m?': '+m:''))}return r.status===204?null:r.json()}
 async function syncRemote(){if(!remoteReady)return;if(remoteBusy){remotePending=true;return}remoteBusy=true;try{do{remotePending=false;const snapshot=LS.sets.map(s=>({id:String(s.id),name:String(s.name),items:s.items,is_published:true,updated_at:new Date().toISOString()}));if(snapshot.length)await sbFetch('/rest/v1/question_sets?on_conflict=id',{method:'POST',headers:{'Content-Type':'application/json','Prefer':'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(snapshot)});lastRemoteHash=JSON.stringify(LS.sets)}while(remotePending);remoteStatus='Đã đồng bộ dữ liệu dùng chung'}finally{remoteBusy=false}}
 async function deleteRemote(id){try{await sbFetch('/rest/v1/question_sets?id=eq.'+encodeURIComponent(id),{method:'DELETE'});remoteStatus='Đã xóa bộ câu hỏi trên máy chủ'}catch(e){remoteStatus='Không xóa được trên máy chủ: '+e.message;throw e}}
+async function deleteSetEverywhere(id){while(remoteBusy)await new Promise(r=>setTimeout(r,100));await deleteRemote(id);LS.sets=LS.sets.filter(s=>s.id!==id);save();cur=null;after();}
 
 
 const list=()=>{const ids=new Set(LS.sets.map(s=>s.id));return[...PUB.filter(p=>!ids.has(p.id)).map(s=>({s,mine:false})),...LS.sets.map(s=>({s,mine:true}))]};
@@ -114,8 +116,10 @@ function importText(t){
 function download(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 const slim=s=>({id:s.id,name:s.name,items:s.items.map(({q,o,a,ai})=>({q,o,a,...(ai?{ai:true}:{})}))});
 async function loadPub(){try{remoteStatus='Đang tải dữ liệu dùng chung...';render(true);let rows=await sbFetch('/rest/v1/question_sets?select=id,name,items,is_published,created_at,updated_at&order=created_at.asc');if(!Array.isArray(rows))throw new Error('Dữ liệu Supabase không đúng định dạng');
- if(rows.length===0){let backup=[];try{const r=await fetch('bo-cau-hoi-du-phong.json',{cache:'no-cache'});if(r.ok)backup=clean(await r.json())}catch(e){}const initial=[...LS.sets];if(backup.length)initial.unshift({id:'backup-84-questions',name:'Bộ câu hỏi dự phòng (84 câu)',items:backup});LS.sets=initial;remoteReady=true;if(LS.sets.length)await syncRemote();remoteStatus=backup.length?'Đã chuyển 84 câu hỏi dự phòng lên Supabase':'Cơ sở dữ liệu đã sẵn sàng'}
- else{LS.sets=rows.map(x=>({id:String(x.id),name:String(x.name),items:clean(x.items)}));remoteReady=true;try{localStorage.setItem('ontap_v3',JSON.stringify(LS))}catch(e){}remoteStatus='Đã tải '+rows.length+' bộ câu hỏi dùng chung'}
+ // Supabase là nguồn dữ liệu chính. Nếu máy chủ không còn bộ nào thì không khôi phục dữ liệu cũ từ localStorage/file dự phòng.
+ LS.sets=rows.map(x=>({id:String(x.id),name:String(x.name),items:clean(x.items)}));remoteReady=true;
+ try{localStorage.setItem('ontap_v3',JSON.stringify(LS))}catch(e){}
+ remoteStatus=rows.length?'Đã tải '+rows.length+' bộ câu hỏi dùng chung':'Cơ sở dữ liệu dùng chung đang trống';
  lastRemoteHash=JSON.stringify(LS.sets);after();
  }catch(e){remoteReady=false;remoteStatus='Không kết nối được Supabase: '+e.message+' (có thể vẫn xem dữ liệu đã lưu trên máy này)';PUB=[];after()}}
 async function refreshRemote(){if(!remoteReady||remoteBusy)return;try{const rows=await sbFetch('/rest/v1/question_sets?select=id,name,items,is_published,created_at,updated_at&order=created_at.asc');const next=rows.map(x=>({id:String(x.id),name:String(x.name),items:clean(x.items)}));const h=JSON.stringify(next);if(h!==lastRemoteHash){LS.sets=next;lastRemoteHash=h;try{localStorage.setItem('ontap_v3',JSON.stringify(LS))}catch(e){}after()}}catch(e){remoteStatus='Mất kết nối tạm thời: '+e.message}}
@@ -268,7 +272,7 @@ function rBank(){
   if(t.id==='cp'){const j=JSON.stringify(slim(e0.s).items);navigator.clipboard.writeText(j).then(()=>{t.textContent='Đã sao chép'}).catch(()=>{paste=j;tab='add';render()});return}
   if(t.id==='dl')return download((e0.s.name.replace(/[^\p{L}\p{N}]+/gu,'-')||'bo-cau-hoi')+'.json',JSON.stringify(slim(e0.s).items,null,1));
   if(t.id==='ex'){const m=new Map(PUB.map(p=>[p.id,slim(p)]));LS.sets.forEach(s=>m.set(s.id,slim(s)));return download('bo-cau-hoi.json',JSON.stringify({sets:[...m.values()]},null,1))}
-  if(t.id==='ds'){if(delAsk){delAsk=false;const gone=e0.s.id;LS.sets=LS.sets.filter(s=>s.id!==gone);save();deleteRemote(gone).catch(()=>{});cur=null;return after()}delAsk=true;return render(true)}
+  if(t.id==='ds'){if(delAsk){delAsk=false;const gone=e0.s.id;const btn=t;t.disabled=true;btn.textContent='Đang xóa...';deleteSetEverywhere(gone).catch(err=>{btn.disabled=false;remoteStatus='Không xóa được trên máy chủ: '+err.message;render(true)});return}delAsk=true;return render(true)}
   if(t.dataset.del!==undefined){e0.s.items.splice(+t.dataset.del,1);save();return render(true)}}}
 
 function build(items,shuffle){
