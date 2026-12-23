@@ -125,7 +125,7 @@ function after(){if(!get(cur))cur=list()[0]?list()[0].s.id:null;if(cfg.set!=='*'
 /* ---------- đọc ảnh, video bằng Gemini (Google) ---------- */
 const MOD='ontap_model';
 const gm=()=>{try{return localStorage.getItem(MOD)||''}catch(e){return''}};
-async function geminiProxy(payload){const r=await fetch(SB_URL+'/functions/v1/gemini-proxy',{method:'POST',headers:sbHeaders({'Content-Type':'application/json'}),body:JSON.stringify(payload)});if(!r.ok){let m='';try{const j=await r.json();m=j.error||j.message||''}catch(e){}throw new Error('Gemini proxy '+r.status+(m?': '+m:''))}return r.json()}
+async function geminiProxy(payload){const r=await fetch(SB_URL+'/functions/v1/gemini-proxy',{method:'POST',headers:sbHeaders({'Content-Type':'application/json'}),body:JSON.stringify(payload)});const raw=await r.text();let j={};try{j=raw?JSON.parse(raw):{}}catch(e){j={raw}}if(!r.ok){const er=j.error;const m=(typeof er==='string'?er:(er&&er.message)||j.message||j.msg)||(j.raw?j.raw.slice(0,700):'Không có nội dung lỗi từ máy chủ');const code=er&&typeof er==='object'&&er.status?' ('+er.status+')':'';throw new Error('Gemini proxy '+r.status+code+': '+m)}return j}
 
 const PROMPT='Đọc ảnh bài trắc nghiệm. Trích đầy đủ nội dung câu hỏi và mọi lựa chọn A-F. Nhận diện dấu hiệu đáp án: màu nền xanh/đỏ, khoanh tròn, tích, gạch chéo, tô màu, chữ viết tay. KHÔNG tự mặc định xanh là đúng hoặc đỏ là sai: suy luận theo ngữ cảnh hiển thị (ví dụ màn hình chấm bài có chú giải đúng/sai). Nếu không có bằng chứng rõ đáp án đúng, đặt a=null. Phân biệt lựa chọn người làm với đáp án được xác nhận đúng. Bỏ qua câu bị cắt mất nội dung hoặc lựa chọn. Giữ nguyên tiếng Việt. Chỉ trả JSON thuần dạng [{"q":"...","o":["...","..."],"a":0}] với a là chỉ số từ 0 hoặc null.';
 async function errText(r){let m='';try{const j=await r.json();m=(j.error&&j.error.message)||''}catch(e){}const e=new Error('Lỗi '+r.status+(m?': '+m:''));e.fatal=[400,401,403,404].includes(r.status);return e}
@@ -133,7 +133,7 @@ async function pickModel(){const j=await geminiProxy({action:'models'});const c=
 const b64=blob=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(String(f.result).split(',')[1]);f.onerror=no;f.readAsDataURL(blob)});
 function parseAI(t){t=t.replace(/```json|```/g,'');const s=t.indexOf('['),e=t.lastIndexOf(']');if(s<0||e<s)throw new Error('Không đọc được kết quả');return clean(JSON.parse(t.slice(s,e+1)))}
 async function gemini(blob,model){
- const body={contents:[{parts:[{inline_data:{mime_type:blob.type||'image/jpeg',data:await b64(blob)}},{text:PROMPT}]}],generationConfig:{temperature:0,responseMimeType:'application/json'}};
+ const body={contents:[{parts:[{inlineData:{mimeType:blob.type||'image/jpeg',data:await b64(blob)}},{text:PROMPT}]}],generationConfig:{temperature:0,responseMimeType:'application/json'}};
  for(let t=0;t<3;t++){try{const j=await geminiProxy({action:'generate',model,body});const c=(j.candidates||[])[0],txt=((c&&c.content&&c.content.parts)||[]).map(p=>p.text||'').join('');if(!txt)throw new Error('Không có kết quả trả về (ảnh có thể bị chặn)');return parseAI(txt)}catch(e){if(!/429|503/.test(e.message)||t===2)throw e;await new Promise(z=>setTimeout(z,(t+1)*6000))}}
  throw new Error('Gemini đang quá tải, hãy thử lại sau')}
 async function frames(f){
