@@ -45,6 +45,17 @@ textarea{width:100%}input[type=number]{width:90px}.full{width:100%}
 .bank-nav .qnum{min-width:0}
 @media(max-width:420px){.bank-nav-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(max-width:420px){.bar{top:58px;right:8px;gap:8px;padding:7px}.bar-actions{gap:10px}.qnav-grid{grid-template-columns:repeat(5,minmax(0,1fr))}button.b{padding:9px 11px;font-size:14px}}
+
+.bank-float{position:fixed;right:max(12px,calc((100vw - 720px)/2 + 12px));bottom:18px;z-index:50;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.bank-float-btn{border:1px solid var(--bd);border-radius:999px;background:var(--card);color:var(--tx);box-shadow:0 3px 14px #0003;padding:8px 11px;font:600 12px system-ui;display:flex;align-items:center;gap:5px;cursor:pointer}
+.bank-float-btn span{white-space:nowrap}
+.bank-float-panel{width:min(300px,calc(100vw - 28px));max-height:min(48dvh,360px);overflow:auto;padding:10px;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:0 5px 22px #0003}
+.bank-float-panel[hidden]{display:none}
+.bank-float-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.bank-float-close{border:0;background:transparent;color:var(--tx);font-size:22px;padding:0 5px;cursor:pointer}
+.bank-float-panel .bank-nav-grid{max-height:none;grid-template-columns:repeat(6,minmax(0,1fr));margin-top:0}
+#bank-q-0{scroll-margin-top:16px}.bank-float-panel .qnum{padding:6px 0;font-size:12px}
+.drop.drag{border-color:var(--ac);background:var(--nob)}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
 .score{font-size:28px;font-weight:700}
 .chips{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
@@ -272,7 +283,9 @@ function rAdd(){
  <div class="card"><b>Đọc ảnh hoặc video tự động bằng Gemini</b>
  <p class="mut">Gemini được gọi qua máy chủ Supabase. Bạn không cần nhập API key trên website; key được giữ trong Secret GEMINI_API_KEY. Ảnh lớn sẽ được chia thành nhiều phần, video sẽ được tách thành các khung hình ngay trên trình duyệt rồi gửi từng phần đã nén đến Gemini. File gốc không tải lên Storage và website không đặt giới hạn 50 MB; file quá lớn hoặc video quá dài vẫn có thể bị giới hạn bởi bộ nhớ/trình duyệt và thời gian xử lý.</p>
  <div class="row"><button class="b g" id="gt">Kiểm tra kết nối AI</button><span class="mut">Mô hình: ${esc(gm()||'Tự chọn khi chạy')}</span></div>
- <label class="drop" id="dz">Bấm để chọn ảnh, video hoặc file Word (.docx), hoặc kéo thả vào đây<input id="fi" type="file" accept="image/*,video/*,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden></label>
+ <label class="drop" id="dz-media" style="display:block;margin:8px 0">Chọn ảnh hoặc video để nhận diện câu hỏi<input id="fi-media" type="file" accept="image/*,video/*" multiple hidden></label>
+ <label class="drop" id="dz-docx" style="display:block;margin:8px 0">Chọn file Word (.docx) để nhập câu hỏi<input id="fi-docx" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden></label>
+ <p class="mut">Có thể kéo thả ảnh/video vào nút thứ nhất hoặc file Word vào nút thứ hai.</p>
  <pre class="mut" style="white-space:pre-wrap;margin:8px 0 0" id="lg">${esc(log+prog)}</pre></div>
  <div class="card"><b>Dán văn bản hoặc JSON, hoặc tải file .json</b>
  <textarea id="tx" rows="5" placeholder="Dán JSON [{&quot;q&quot;:&quot;Câu hỏi&quot;,&quot;o&quot;:[&quot;A&quot;,&quot;B&quot;,&quot;C&quot;,&quot;D&quot;],&quot;a&quot;:1}] hoặc kết quả của đoạn mã bên dưới">${esc(paste)}</textarea>
@@ -292,7 +305,9 @@ function rAdd(){
  $('#f').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>doImport(String(r.result));r.readAsText(f)};
  $('#cs').onclick=async()=>{try{await navigator.clipboard.writeText($('#snip').value);$('#cs').textContent='Đã sao chép'}catch(e){$('#snip').select()}};
  $('#gt').onclick=async()=>{say('Đang kiểm tra kết nối AI...');try{const m=await pickModel();try{localStorage.setItem(MOD,m)}catch(e){}say('Kết nối AI thành công. Mô hình: '+m)}catch(e){say('Lỗi: '+e.message)}};
- const dz=$('#dz'),fi=$('#fi');fi.onchange=()=>runFiles([...fi.files]);dz.ondragover=e=>e.preventDefault();dz.ondrop=e=>{e.preventDefault();runFiles([...e.dataTransfer.files].filter(x=>/^(image|video)\//.test(x.type)||/\.docx$/i.test(x.name)))};
+ const fim=$('#fi-media'),fid=$('#fi-docx'),dzm=$('#dz-media'),dzd=$('#dz-docx');
+ fim.onchange=()=>runFiles([...fim.files]);fid.onchange=()=>runDocx([...fid.files]);
+ for(const [dz,kind] of [[dzm,'media'],[dzd,'docx']]){dz.ondragover=e=>{e.preventDefault();dz.classList.add('drag')};dz.ondragleave=()=>dz.classList.remove('drag');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('drag');const fs=[...e.dataTransfer.files];if(kind==='docx')runDocx(fs.filter(x=>/\.docx$/i.test(x.name)));else runFiles(fs.filter(x=>/^(image|video)\//.test(x.type)))}}
  $('#ma').onclick=()=>{const q=$('#mq').value.trim(),os=[0,1,2,3].map(i=>$('#mo'+i).value.trim());const ch=[0,1,2,3].find(i=>$('#mc'+i).checked);
   const idx=[];os.forEach((t,i)=>{if(t)idx.push(i)});
   if(!q||idx.length<2)return say('Cần nội dung câu hỏi và ít nhất 2 đáp án.');
@@ -310,17 +325,20 @@ function rBank(){
  else{const s=e0.s,na=s.items.filter(x=>x.a===null).length;
   h+=`<div class="card"><div class="row"><input id="rn" type="text" value="${esc(s.name)}" maxlength="60" ${e0.mine?'':'disabled'}><b>${s.items.length} câu</b>${na?`<span class="warn">${na} chưa có đáp án</span>`:''}<span class="mut">${esc(bnote)}</span></div>
   <div class="row">${e0.mine?'<button class="b g" id="dd">Lọc câu trùng</button><button class="b g" id="ae">Chỉnh sửa đáp án</button>':'<button class="b g" id="fk">Chép về máy để chỉnh sửa</button>'}${answerEdit&&e0.mine?'<button class="b" id="as">Lưu tất cả đáp án</button><button class="b g" id="ac">Hủy chỉnh sửa</button>':''}<button class="b g" id="cp">Sao chép JSON</button><button class="b g" id="dl">Tải file JSON</button>${e0.mine?`<button class="b g" id="ds">${delAsk?'Bấm lần nữa để xóa bộ':'Xóa bộ'}</button>`:''}</div></div>`;
-  h+=`<div class="bank-nav"><div class="row" style="justify-content:space-between"><b>Danh sách câu hỏi</b><span class="mut">${s.items.length} câu · Chạm số để đến câu</span></div><div class="mut">Xanh: đáp án có sẵn trong tài liệu/bộ câu hỏi · Đỏ: đáp án do AI bổ sung · Xám: đang chờ đáp án</div><div class="bank-nav-grid">${s.items.map((x,i)=>`<button class="qnum ${x.a===null?'empty':(x.source==='ai'||x.ai?'ai':'answered')}" data-bankgoto="${i}" title="${x.a===null?'Chưa có đáp án':x.ai?'Đáp án AI':'Đã có đáp án'}">${i+1}</button>`).join('')}</div>${e0.mine&&na?'<div class="row"><button class="b g" id="solve-all">AI bổ sung tất cả đáp án còn thiếu</button></div>':''}</div>`;
+  h+=`<div class="bank-nav"><div class="row" style="justify-content:space-between"><b>${s.items.length} câu hỏi</b><span class="mut">Dùng nút nổi để chuyển nhanh đến câu</span></div><div class="mut">Xanh: đáp án trong tài liệu · Đỏ: đáp án AI · Xám: chưa có đáp án</div>${e0.mine&&na?'<div class="row"><button class="b g" id="solve-all">AI giải tất cả câu còn thiếu đáp án</button></div>':''}</div>`;
   h+=s.items.map((x,i)=>`<div class="card" id="bank-q-${i}"><div class="top"><b>Câu ${i+1}</b><span style="color:${x.ai?'#d93025':'var(--mut)'};font-size:${x.ai?'16px':'14px'};font-weight:700">${x.a===null?'Chưa có đáp án':x.source==='ai'||x.ai?'Đáp án AI: '+L[x.a]:x.source==='marked'?'Đáp án nhận diện: '+L[x.a]:'Đáp án: '+L[x.a]}</span>${e0.mine?`<button class="mk" data-del="${i}">Xóa</button>`:''}</div><div class="qt">${esc(x.q)}</div>${x.source==='docx-data'?`<div class="mut">${x.answerText?'Giá trị/đáp án trong tài liệu: '+esc(x.answerText):'Câu này không có đủ phương án trắc nghiệm trong tài liệu.'}</div>`:x.o.map((t,j)=>answerEdit&&e0.mine?`<label class="opt ${x.a===j?'ok':''}"><input type="radio" name="ea${i}" value="${j}" ${x.a===j?'checked':''}> <span><b>${L[j]}.</b> ${esc(t)}</span></label>`:`<div class="opt ${x.a===j?'ok':''}"><span class="rd">${x.source==='marked'&&x.a===j?'✓':''}</span><span><b>${L[j]}.</b> ${esc(t)}</span></div>`).join('')}${x.a===null?`<div class="warn">Chưa có đáp án đúng</div>${x.source==='docx-data'?'':'<button class="b g" data-solve="'+i+'">AI giải câu này</button>'}`:''}${x.o.length===3?`<div class="warn">* Có 3 lựa chọn — cần kiểm tra lại vì có thể tài liệu bị nhận diện thiếu đáp án.</div>`:''}</div>`).join('')}
  if(LS.sets.length||PUB.length)h+=`<div class="card"><details><summary>Tải bản sao lưu toàn bộ bộ câu hỏi</summary><p class="mut">Bấm nút dưới để tải bản sao lưu JSON. Dữ liệu hiện được lưu chung trên Supabase.</p><button class="b g" id="ex">Tải bo-cau-hoi.json (tất cả bộ)</button></details></div>`;
  const v=$('#v');v.innerHTML=h;v.className='locked';
+ if(e0){const s=e0.s;v.insertAdjacentHTML('beforeend',`<div class="bank-float"><button type="button" class="bank-float-btn" id="bank-float-toggle" aria-expanded="false">☷ <span>Danh sách câu</span></button><div class="bank-float-panel" id="bank-float-panel" hidden><div class="bank-float-head"><b>Đi đến câu</b><button type="button" class="bank-float-close" id="bank-float-close" aria-label="Đóng">×</button></div><div class="bank-nav-grid">${s.items.map((x,i)=>`<button class="qnum ${x.a===null?'empty':(x.source==='ai'||x.ai?'ai':'answered')}" data-bankgoto="${i}" title="Câu ${i+1}">${i+1}</button>`).join('')}</div><div class="mut" style="margin-top:8px">Xanh: có đáp án · Đỏ: AI · Xám: chưa có</div></div></div>`)}
  const mkset=()=>{const n=newName.trim();if(!n)return;createSet(n);adding=false;newName='';bnote='';delAsk=false;render(true)};
  v.oninput=e=>{if(e.target.id==='nm')newName=e.target.value};
  v.onkeydown=e=>{if(e.key==='Enter'&&e.target.id==='nm')mkset()};
  v.onchange=e=>{if(e.target.id==='rn'&&e0&&e0.mine){const n=e.target.value.trim();if(n){e0.s.name=n;save();render(true)}}};
  v.onclick=e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.id==='bank-float-toggle'){const panel=$('#bank-float-panel'),open=panel.hidden;panel.hidden=!open;t.setAttribute('aria-expanded',String(open));return}
+  if(t.id==='bank-float-close'){const panel=$('#bank-float-panel');panel.hidden=true;$('#bank-float-toggle')?.setAttribute('aria-expanded','false');return}
   if(t.dataset.solve!==undefined){solveQuestion(e0.s.id,+t.dataset.solve);return}
-  if(t.dataset.bankgoto!==undefined){const q=document.getElementById('bank-q-'+t.dataset.bankgoto);if(q)q.scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(t.dataset.bankgoto!==undefined){const panel=$('#bank-float-panel');if(panel)panel.hidden=true;$('#bank-float-toggle')?.setAttribute('aria-expanded','false');const q=document.getElementById('bank-q-'+t.dataset.bankgoto);if(q)q.scrollIntoView({behavior:'smooth',block:'start'});return}
   if(t.id==='solve-all'){solveAllMissing(e0.s.id);return}
   if(t.id==='ae'){answerEdit=true;return render(true)}
   if(t.id==='ac'){answerEdit=false;return render(true)}
