@@ -17,7 +17,7 @@ body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-appl
 .tabs button.on{background:var(--ac);color:var(--on);border-color:var(--ac)}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
 .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:14px}
-.qt{margin-bottom:10px;font-weight:500}
+.qt{margin-bottom:10px;font-weight:500}.qline{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}.qline .qt{margin:0;flex:1;min-width:0}.answer-edit{flex:none;max-width:46%;border:0!important;background:transparent!important;color:#d11f2f!important;font-size:16px!important;font-weight:750!important;padding:0 2px!important;text-align:right;cursor:pointer}.answer-edit:disabled{opacity:1;cursor:default}.answer-edit option{color:var(--tx);background:var(--card);font-weight:500}@media(max-width:420px){.qline{gap:6px}.answer-edit{font-size:15px!important;max-width:48%}}
 .opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--bd);border-radius:8px;margin-bottom:8px;cursor:pointer;background:var(--card)}
 .rd{flex:none;width:16px;height:16px;margin-top:4px;border:2px solid var(--mut);border-radius:50%}
 .opt.sel .rd{border-color:var(--ac);background:radial-gradient(var(--ac) 45%,transparent 50%)}
@@ -67,28 +67,96 @@ const SB_URL='https://yyuxykbdjdvsbgqqpvhz.supabase.co',SB_KEY='sb_publishable_C
 let remoteReady=false,remoteBusy=false,remotePending=false,remoteStatus='Đang kết nối cơ sở dữ liệu dùng chung...',lastRemoteHash='';
 
 /* ---------- làm sạch, so khớp, phân tích ---------- */
-const fixQ=x=>{const o=(x.o||[]).map(t=>String(t).replace(/^\s*[A-F][\.\)]\s+/,'').trim());return{q:String(x.q||'').replace(/^\s*(?:câu\s*\d+\s*[:.)\-–—]*\s*)+/i,'').trim(),o,a:Number.isInteger(x.a)&&x.a>=0&&x.a<o.length?x.a:null,ai:x.ai===true}};
+const fixQ=x=>{const o=(x.o||[]).map(t=>String(t).replace(/^\s*[A-F][\.\)]\s+/,'').trim());return{q:String(x.q||'').replace(/^\s*(?:câu\s*\d+\s*[:.)\-–—]*\s*)+/i,'').trim(),o,a:Number.isInteger(x.a)&&x.a>=0&&x.a<o.length?x.a:null,ai:x.ai===true,confidence:Number.isFinite(x.confidence)?x.confidence:null,num:Number.isInteger(x.num)?x.num:null}};
 const clean=arr=>(Array.isArray(arr)?arr:[]).filter(x=>x&&typeof x.q==='string'&&Array.isArray(x.o)).map(fixQ).filter(x=>x.q&&x.o.length>=2&&x.o.every(Boolean));
 const tk=s=>new Set(norm(s).replace(/[^\p{L}\p{N}\s]/gu,' ').split(/\s+/).filter(Boolean));
 const sim=(a,b)=>{let i=0;for(const w of a)if(b.has(w))i++;return i/(a.size+b.size-i||1)};
 const ov=(a,b)=>{let i=0;for(const w of a)if(b.has(w))i++;return i/(Math.min(a.size,b.size)||1)};
 const same=(a,b)=>sim(tk(a.q),tk(b.q))>=.9&&ov(tk(a.o.join(' ')),tk(b.o.join(' ')))>=.85;
-function merge(o,x){if(x.o.length>o.o.length){o.q=x.q;o.o=x.o;if(x.a!==null){o.a=x.a;o.ai=!!x.ai}return true}if(x.a!==null&&x.o.length===o.o.length&&(o.a===null||o.ai||!x.ai)){o.a=x.a;o.ai=!!x.ai;return true}if(x.ai)o.ai=true;return false}
+function merge(o,x){if(x.o.length>o.o.length){o.q=x.q;o.o=x.o;if(x.a!==null&&(o.a===null||o.ai)){o.a=x.a;o.ai=!!x.ai;o.confidence=x.confidence??null}return true}if(x.a!==null&&x.o.length===o.o.length&&(o.a===null||o.ai)){o.a=x.a;o.ai=!!x.ai;o.confidence=x.confidence??null;return true}if(x.ai)o.ai=true;return false}
 function parseMarked(t){
  const G='⟦ĐÚNG⟧',R='⟦SAI⟧',out=[];let c=null,pend=false,fill=null;
- const push=()=>{if(c){const q=c.q.join(' ').trim();if(q&&c.o.length>=2&&c.o.every(Boolean))out.push({q,o:c.o,a:c.a})}c=null};
+ const push=()=>{if(c){const q=c.q.join(' ').trim();if(q&&c.o.length>=2&&c.o.every(Boolean))out.push({q,o:c.o,a:c.a,num:c.num})}c=null};
  for(const raw of t.split(/\r?\n/)){
   let s=raw;if(s.includes(G))pend=true;
   s=s.split(G).join('').split(R).join('').replace(/Đánh dấu xem lại/gi,'').trim();
   if(!s)continue;
   const h=s.match(/^Câu\s*\d+\s*[:.\)]?\s*(.*)$/i);
-  if(h){push();c={q:[],o:[],a:null};pend=false;fill=null;if(h[1])c.q.push(h[1]);continue}
+  if(h){push();const nm=s.match(/^Câu\s*(\d+)/i);c={q:[],o:[],a:null,num:nm?Number(nm[1]):null};pend=false;fill=null;if(h[1])c.q.push(h[1]);continue}
   if(!c)continue;
   const m=s.match(/^([A-F])[\.\)]\s*(.*)$/);
   if(m&&L.indexOf(m[1])===c.o.length){c.o.push(m[2].trim());if(pend){c.a=c.o.length-1;pend=false}fill=m[2].trim()?null:c.o.length-1;continue}
   if(fill!==null){c.o[fill]=s;fill=null;continue}
   if(!c.o.length)c.q.push(s)}
  push();return clean(out)}
+
+/* ---------- đọc tài liệu và OCR cục bộ, không gọi Gemini nếu đã có đáp án ---------- */
+const scriptCache={};
+function loadScript(src){if(scriptCache[src])return scriptCache[src];scriptCache[src]=new Promise((resolve,reject)=>{const el=document.createElement('script');el.src=src;el.onload=resolve;el.onerror=()=>reject(new Error('Không tải được thư viện đọc file: '+src));document.head.appendChild(el)});return scriptCache[src]}
+function extractAnswerKey(text){
+ const lines=String(text||'').split(/\r?\n/);let start=-1;
+ for(let i=0;i<lines.length;i++)if(/\b(đáp\s*án|answer\s*key|answer|key)\b/i.test(lines[i])){start=i;break}
+ const region=(start>=0?lines.slice(start).join('\n'):lines.slice(-Math.min(30,lines.length)).join('\n'));
+ const out={};
+ // Explicit numbered key entries: Câu 1: A, 1. B, 1-B, 1A.
+ const re=/(?:câu\s*)?(\d{1,3})\s*[.\):\-]?\s*([A-F])\b/gi;let m;
+ while((m=re.exec(region))){const n=Number(m[1]),a='ABCDEF'.indexOf(m[2].toUpperCase());if(n>0&&n<1000&&a>=0)out[n]=a}
+ // Compact key rows such as "1A 2B 3C".
+ return out;
+}
+function parseDocumentQuestions(text){
+ let raw=String(text||'').replace(/\u00a0/g,' ').replace(/[\t ]+/g,' ');
+ const key=extractAnswerKey(raw);
+ // Exclude an answer-key appendix from the question body when it is clearly labeled.
+ const keyPos=raw.search(/(?:^|\n)\s*(?:ĐÁP\s*ÁN|ANSWER\s*KEY|ĐÁP ÁN THAM KHẢO)\s*[:：]?/i);
+ if(keyPos>=0)raw=raw.slice(0,keyPos);
+ let lines=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ lines=lines.map(line=>line.replace(/^(\d{1,3})\s*[.)]\s+/, 'Câu $1. '));
+ let qs=parseMarked(lines.join('\n'));
+ // Also support OCR/text layouts where options are inline after the question.
+ if(!qs.length){
+  const joined=lines.join('\n').replace(/\s+([A-F])\s*[.)]\s+/g,'\n$1. ');
+  qs=parseMarked(joined);
+ }
+ qs.forEach((q,i)=>{const n=q.num||i+1;if(key[n]!==undefined){q.a=key[n];q.ai=false}});
+ return qs;
+}
+async function readPdf(file){
+ await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+ const pdfjs=window.pdfjsLib;if(!pdfjs)throw new Error('Không khởi tạo được bộ đọc PDF');
+ pdfjs.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+ const data=await file.arrayBuffer(),doc=await pdfjs.getDocument({data}).promise;let all='';
+ for(let n=1;n<=doc.numPages;n++){const page=await doc.getPage(n),content=await page.getTextContent();const rows=new Map();for(const it of content.items){const y=Math.round(it.transform&&it.transform[5]||0);rows.set(y,(rows.get(y)||'')+it.str+' ')}const txt=[...rows.entries()].sort((a,b)=>b[0]-a[0]).map(x=>x[1].trim()).join('\n');all+='\n'+txt;
+  if(!txt.trim()||!parseDocumentQuestions(txt).length){
+   const vp=page.getViewport({scale:1.8}),canvas=document.createElement('canvas');canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;
+   all+='\n'+await ocrBlob(await new Promise(r=>canvas.toBlob(r,'image/png')));
+  }
+  prog='Đang đọc PDF: trang '+n+'/'+doc.numPages+'\n';render(true);
+ }
+ return all;
+}
+async function readDocx(file){await loadScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js');const r=await window.mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});return r.value||''}
+async function ocrBlob(blob){
+ await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+ const result=await window.Tesseract.recognize(blob,'vie+eng',{logger:m=>{if(m.status==='recognizing text')prog='OCR đang đọc '+Math.round((m.progress||0)*100)+'%\n'}});
+ return result&&result.data?result.data.text||'':'';
+}
+async function readTextFile(file){const ext=(file.name.split('.').pop()||'').toLowerCase();if(ext==='pdf')return readPdf(file);if(ext==='docx')return readDocx(file);if(ext==='txt'||ext==='csv'||ext==='md')return file.text();throw new Error('Định dạng chưa hỗ trợ: '+ext)}
+async function processDocumentFiles(files){
+ const visual=files.filter(f=>f.type.startsWith('image/')||f.type.startsWith('video/'));const docs=files.filter(f=>!visual.includes(f));
+ if(!docs.length)return runImages(visual);
+ busy=true;log='';prog='';render(true);let totalAdded=0,totalDup=0,unresolved=[];
+ try{const sid=target();for(const f of docs){prog='Đang đọc '+f.name+'...\n';render(true);let text='';
+   if(/\.pdf$/i.test(f.name)||/\.docx$/i.test(f.name)||/\.(txt|csv|md)$/i.test(f.name))text=await readTextFile(f);
+   const qs=parseDocumentQuestions(text);if(qs.length){const [n,d]=addQs(sid,qs);totalAdded+=n;totalDup+=d;log+=f.name+': đọc được '+qs.length+' câu, '+qs.filter(q=>q.a!==null).length+' câu có đáp án sẵn.\n';if(qs.some(q=>q.a===null))unresolved.push(text)}else{log+=f.name+': chưa tách được câu hỏi hoàn chỉnh bằng bộ đọc cục bộ.\n';if(text.trim())unresolved.push(text)}
+  }
+  if(unresolved.length){prog='Đang chuẩn bị AI cho phần văn bản chưa có đáp án...\n';render(true);let model=gm();if(!model){model=await pickModel();try{localStorage.setItem(MOD,model)}catch(e){}}
+   for(let i=0;i<unresolved.length;i++){const chunks=unresolved[i].match(/[\s\S]{1,9000}/g)||[];for(const chunk of chunks){try{const qs=await geminiTextQuestions(chunk,model);const [n,d]=addQs(sid,qs);totalAdded+=n;totalDup+=d;log+='Gemini văn bản: xử lý xong một phần tài liệu.\n'}catch(e){log+='AI văn bản chưa xử lý được: '+(e.message||'Lỗi không xác định')+'\n';if(/429|quota|RESOURCE_EXHAUSTED/i.test(e.message))log+='Đã hết quota Gemini; các câu đọc được cục bộ vẫn được giữ.\n'}}}
+  }else log+='Không cần gọi Gemini: tài liệu đã có đáp án rõ ràng hoặc không cần suy luận.\n';
+  log+='Hoàn tất: '+totalAdded+' câu mới'+(totalDup?', '+totalDup+' câu trùng/được cập nhật':'')+'.';
+ }catch(e){log+='Lỗi đọc file: '+(e&&e.message||String(e))+'\n'}finally{busy=false;prog='';render(true)}
+ if(visual.length)await runImages(visual);
+}
 
 /* ---------- dữ liệu ---------- */
 function load(){try{const v=JSON.parse(localStorage.getItem('ontap_v3'));if(v&&Array.isArray(v.sets))LS={sets:v.sets.map(s=>({id:String(s.id),name:String(s.name),n:s.n||0,items:clean(s.items)}))}}catch(e){}}
@@ -105,7 +173,7 @@ const get=id=>list().find(e=>e.s.id===id);
 function createSet(name){const s={id:'s'+uid(),name:name||('Bộ '+(LS.sets.length+1)),n:Date.now(),items:[]};LS.sets.push(s);cur=s.id;save();return s.id}
 function target(){let s=LS.sets.find(x=>x.id===cur)||LS.sets[0];return s?s.id:createSet('Bộ 1')}
 function addQs(sid,qs){const s=LS.sets.find(x=>x.id===sid);let n=0,d=0;
- for(const x of qs){const k=s.items.find(o=>same(o,x));if(k){merge(k,x);d++;continue}s.items.push({q:x.q,o:x.o,a:x.a,ai:x.ai===true});n++}save();return [n,d]}
+ for(const x of qs){const k=s.items.find(o=>same(o,x));if(k){merge(k,x);d++;continue}s.items.push({q:x.q,o:x.o,a:x.a,ai:x.ai===true,confidence:x.confidence??null});n++}save();return [n,d]}
 function dedupeSet(sid){const s=LS.sets.find(x=>x.id===sid),keep=[];let r=0;for(const x of s.items){const k=keep.find(o=>same(o,x));if(k){merge(k,x);r++}else keep.push(x)}s.items=keep;save();return r}
 function importText(t){
  let v=null;try{v=JSON.parse(t)}catch(e){}
@@ -114,7 +182,7 @@ function importText(t){
  const qs=parseMarked(t);if(qs.length){const sid=target(),[n,d]=addQs(sid,qs);return `Thêm ${n} câu vào "${get(sid).s.name}"${d?`, bỏ ${d} câu trùng`:''}.`}
  throw new Error('Không nhận ra định dạng. Hãy dán JSON hoặc kết quả của đoạn mã.')}
 function download(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
-const slim=s=>({id:s.id,name:s.name,items:s.items.map(({q,o,a,ai})=>({q,o,a,...(ai?{ai:true}:{})}))});
+const slim=s=>({id:s.id,name:s.name,items:s.items.map(({q,o,a,ai,confidence})=>({q,o,a,...(ai?{ai:true}:{}),...(confidence!==null&&confidence!==undefined?{confidence}:{})}))});
 async function loadPub(){try{remoteStatus='Đang tải dữ liệu dùng chung...';render(true);let rows=await sbFetch('/rest/v1/question_sets?select=id,name,items,is_published,created_at,updated_at&order=created_at.asc');if(!Array.isArray(rows))throw new Error('Dữ liệu Supabase không đúng định dạng');
  // Supabase là nguồn dữ liệu chính. Nếu máy chủ không còn bộ nào thì không khôi phục dữ liệu cũ từ localStorage/file dự phòng.
  LS.sets=rows.map(x=>({id:String(x.id),name:String(x.name),items:clean(x.items)}));remoteReady=true;
@@ -131,11 +199,17 @@ const MOD='ontap_model';
 const gm=()=>{try{const saved=localStorage.getItem(MOD)||'';if(/tts|text-to-speech|audio|image|live|embedding/i.test(saved)){localStorage.removeItem(MOD);return''}return saved}catch(e){return''}};
 async function geminiProxy(payload){const r=await fetch(SB_URL+'/functions/v1/gemini-proxy',{method:'POST',headers:sbHeaders({'Content-Type':'application/json'}),body:JSON.stringify(payload)});const raw=await r.text();let j={};try{j=raw?JSON.parse(raw):{}}catch(e){j={raw}}if(!r.ok){const er=j.error;const m=(typeof er==='string'?er:(er&&er.message)||j.message||j.msg)||(j.raw?j.raw.slice(0,700):'Không có nội dung lỗi từ máy chủ');const code=er&&typeof er==='object'&&er.status?' ('+er.status+')':'';throw new Error('Gemini proxy '+r.status+code+': '+m)}return j}
 
-const PROMPT='Đọc ảnh hoặc khung hình bài trắc nghiệm. Trích đầy đủ nội dung câu hỏi và mọi lựa chọn A-F. ƯU TIÊN TUYỆT ĐỐI đáp án có sẵn trên ảnh: dấu khoanh tròn, tích, tô màu/highlight, gạch chân, chữ viết tay, chú giải Đáp án, hoặc ký hiệu đáp án hiển thị. Nếu có dấu hiệu rõ ràng thì lấy đúng lựa chọn được đánh dấu, không tự giải lại. Chỉ khi KHÔNG có đáp án hiển thị/đánh dấu mới tự giải bằng kiến thức. Với mỗi câu, bắt buộc trả thêm marked:true nếu đáp án được đọc từ dấu/đáp án hiển thị trên ảnh hoặc video; marked:false nếu AI tự suy luận/giải. Không được đặt marked:false chỉ vì dấu đánh dấu không phải khoanh tròn; highlight, tick, màu, chữ viết tay đều tính là marked:true. Nếu không chắc dấu nào là đáp án thì marked:false. Chỉ đặt a:null khi không đủ dữ kiện. Bỏ qua câu bị cắt hoặc có dưới hai lựa chọn đọc được. Giữ nguyên tiếng Việt. Chỉ trả JSON thuần dạng [{"q":"...","o":["...","..."],"a":0,"marked":true}] trong đó a là chỉ số từ 0 hoặc null, marked là true/false.';
+const PROMPT='Đọc ảnh hoặc khung hình bài trắc nghiệm. Trích đầy đủ nội dung câu hỏi và mọi lựa chọn A-F. ƯU TIÊN đáp án hiển thị rõ trên ảnh: khoanh tròn, tích, tô màu/highlight, gạch chân, chữ viết tay hoặc chú giải đáp án. Nếu có dấu hiệu rõ thì lấy lựa chọn đó, không giải lại. Nếu không có đáp án đánh dấu thì có thể tự giải nhưng phải tự đánh giá confidence từ 0 đến 1; chỉ đặt confidence từ 0.92 trở lên khi thật sự chắc chắn. Nếu không đủ chắc chắn, đặt a:null. Trả marked:true nếu đáp án được đọc từ dấu/đáp án hiển thị; marked:false nếu tự suy luận. Bỏ qua câu bị cắt hoặc có dưới hai lựa chọn đọc được. Giữ nguyên tiếng Việt. Chỉ trả JSON thuần dạng [{"q":"...","o":["...","..."],"a":0,"marked":true,"confidence":0.99}] trong đó a là chỉ số từ 0 hoặc null.';
 async function errText(r){let m='';try{const j=await r.json();m=(j.error&&j.error.message)||''}catch(e){}const e=new Error('Lỗi '+r.status+(m?': '+m:''));e.fatal=[400,401,403,404].includes(r.status);return e}
 async function pickModel(){const j=await geminiProxy({action:'models'});const c=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace('models/','')).filter(n=>/^gemini-.*flash/i.test(n)&&!/(tts|text-to-speech|audio|image|live|embedding)/i.test(n));if(!c.length)throw new Error('Không tìm thấy model Gemini Flash hỗ trợ generateContent. Hãy kiểm tra danh sách model của API key.');c.sort((a,b)=>{const rank=n=>/gemini-3\.5-flash-lite/i.test(n)?0:/gemini-3.*flash/i.test(n)?1:/gemini-2\.5-flash-lite/i.test(n)?2:/gemini-2\.5-flash/i.test(n)?3:4;return rank(a)-rank(b)});return c[0]}
 const b64=blob=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(String(f.result).split(',')[1]);f.onerror=no;f.readAsDataURL(blob)});
-function parseAI(t){t=t.replace(/```json|```/g,'');const s=t.indexOf('['),e=t.lastIndexOf(']');if(s<0||e<s)throw new Error('Không đọc được kết quả');const raw=JSON.parse(t.slice(s,e+1));return clean(raw.map(q=>({...q,ai:Number.isInteger(q.a)&&q.marked!==true})))}
+function parseAI(t){t=t.replace(/```json|```/g,'');const s=t.indexOf('['),e=t.lastIndexOf(']');if(s<0||e<s)throw new Error('Không đọc được kết quả');const raw=JSON.parse(t.slice(s,e+1));return clean(raw.map(q=>{const marked=q.marked===true,conf=Number(q.confidence)||0;return{...q,a:marked||conf>=.92?q.a:null,ai:Number.isInteger(q.a)&&!marked,confidence:conf}}))}
+async function geminiTextQuestions(text,model){
+ const gap=Math.max(0,4300-(Date.now()-lastGeminiRequestAt));if(gap)await new Promise(r=>setTimeout(r,gap));
+ const prompt='Đọc nội dung đề thi sau, tách thành câu trắc nghiệm và lựa chọn. Nếu văn bản có đáp án chính thức thì dùng đáp án đó và marked:true. Nếu không có đáp án, tự giải chỉ khi chắc chắn confidence >= 0.92; nếu không chắc đặt a:null. Không tự bịa phần bị thiếu. Trả JSON thuần dạng [{"q":"...","o":["...","..."],"a":0,"marked":false,"confidence":0.95}]. a là chỉ số từ 0. NỘI DUNG TÀI LIỆU:\n'+text;
+ lastGeminiRequestAt=Date.now();const j=await geminiProxy({action:'generate',model,body:{contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0,responseMimeType:'application/json'}}});
+ const txt=((j.candidates||[])[0]?.content?.parts||[]).map(x=>x.text||'').join('');if(!txt)throw new Error('AI không trả nội dung');return parseAI(txt);
+}
 let lastGeminiRequestAt=0;
 async function gemini(blob,model){
  const gap=Math.max(0,4300-(Date.now()-lastGeminiRequestAt));if(gap)await new Promise(r=>setTimeout(r,gap));
@@ -172,30 +246,33 @@ async function runImages(files){
  if(busy||!files.length)return;
  busy=true;log='';prog='';render(true);
  try{
-  let model=gm();if(!model){prog='Đang chọn mô hình...\n';render(true);model=await pickModel();try{localStorage.setItem(MOD,model)}catch(e){}}
-  prog='Đang xử lý ảnh/video...\n';render(true);
-  const parts=[];
+  const sid=target();let totalNew=0,totalDup=0,aiParts=[];
   for(const f of files){
-   const isVideo=!!(f.type&&f.type.startsWith('video/'));
-   prog=(isVideo?'Đang tách khung hình ':'Đang chuẩn bị ảnh ')+f.name+'...\n';render(true);
-   // Process files locally: split large images / extract video frames in the browser.
-   // Do not upload original files to Supabase Storage; send only compressed image parts to Gemini.
-   parts.push(...await slices(f));
+   const isVideo=!!(f.type&&f.type.startsWith('video/'));let parts=[];
+   prog=(isVideo?'Đang tách video ':'Đang chuẩn bị ảnh ')+f.name+'...\n';render(true);
+   parts=await slices(f);let localText='';
+   for(let i=0;i<parts.length;i++){prog='OCR cục bộ '+f.name+': '+(i+1)+'/'+parts.length+'\n';render(true);try{localText+='\n'+await ocrBlob(parts[i])}catch(ocrErr){log+='OCR cục bộ chưa đọc được '+f.name+': '+ocrErr.message+'\n'}}
+   const localQs=parseDocumentQuestions(localText);let missing=localQs.filter(q=>q.a===null).length;
+   if(localQs.length){const [n,d]=addQs(sid,localQs);totalNew+=n;totalDup+=d;log+=f.name+': OCR đọc được '+localQs.length+' câu; '+(localQs.length-missing)+' câu có đáp án nhận diện từ văn bản.\n'}
+   // Only invoke Gemini if OCR found no usable questions or some questions still lack an answer.
+   if(!localQs.length||missing)aiParts.push(...parts);
   }
-  if(!parts.length)throw new Error('Không tìm thấy ảnh/khung hình để phân tích');
-  const sid=target();let i=0,done=0,tn=0,td=0,abort=false;const total=parts.length;
-  const work=async()=>{while(i<total&&!abort){const p=parts[i++];
-    try{const qs=await gemini(p,model);const [n,d]=addQs(sid,qs);tn+=n;td+=d}
-    catch(e){log+='Một phần bị lỗi: '+e.message+'\n';if(e.fatal)abort=true}
-    done++;prog=`Đang phân tích ${done}/${total} phần...\n`;render(true)}};
-  await work();prog='';
-  // Keep successful imports quiet; AI answers are labeled in the question bank.
-  if(!tn&&!td&&!log)log='Không tìm thấy câu hỏi hợp lệ trong tệp đã gửi.';
- }catch(e){prog='';log='Lỗi: '+(e&&e.message||'không xác định')+'\n'}
- busy=false;render(true)}
+  if(aiParts.length){
+   prog='Đang chuẩn bị Gemini cho '+aiParts.length+' phần chưa xử lý được...\n';render(true);
+   let model=gm();if(!model){model=await pickModel();try{localStorage.setItem(MOD,model)}catch(e){}}
+   for(let i=0;i<aiParts.length;i++){
+    try{const qs=await gemini(aiParts[i],model);const [n,d]=addQs(sid,qs);totalNew+=n;totalDup+=d;log+='Gemini: đã xử lý phần '+(i+1)+'/'+aiParts.length+'.\n'}
+    catch(e){log+='Một phần AI bị lỗi: '+(e&&e.message?e.message:'Lỗi không xác định')+'\n';if(/429|quota|RESOURCE_EXHAUSTED/i.test(e.message))log+='Gemini hết quota hoặc đang giới hạn lượt gọi. Các câu OCR đọc được vẫn đã lưu.\n'}
+    prog='Đã xử lý '+(i+1)+'/'+aiParts.length+' phần AI...\n';render(true);
+   }
+  }else log+='Không cần gọi Gemini: OCR đã đọc được nội dung và đáp án trong tài liệu.\n';
+  log+='Hoàn tất: '+totalNew+' câu mới'+(totalDup?', '+totalDup+' câu trùng/được cập nhật':'')+'.';
+ }catch(e){log+='Lỗi: '+(e&&e.message?e.message:'Lỗi không xác định')+'\n'}
+ finally{busy=false;prog='';render(true)}
+}
 document.addEventListener('paste',e=>{if(tab!=='add')return;const fs=[...(e.clipboardData?e.clipboardData.files:[])].filter(x=>x.type.startsWith('image/'));if(fs.length){e.preventDefault();runImages(fs)}});
 
-async function solveQuestion(setId,index){const set=LS.sets.find(s=>s.id===setId),item=set&&set.items[index];if(!item)return;try{bnote='AI đang giải câu hỏi...';render(true);let model=gm();if(!model){model=await pickModel();try{localStorage.setItem(MOD,model)}catch(e){}}const prompt='Giải câu trắc nghiệm sau. Chỉ chọn đáp án nếu có cơ sở. Trả JSON thuần: {\"answerIndex\":0,\"explanation\":\"...\",\"confidence\":0.0}. answerIndex là chỉ số từ 0, hoặc null nếu không đủ dữ kiện. Câu hỏi: '+item.q+'\nCác đáp án: '+item.o.map((x,i)=>i+': '+x).join('\n');let j,usedSearch=false;try{j=await geminiProxy({action:'generate',model,body:{contents:[{parts:[{text:prompt}]}],tools:[{google_search:{}}],generationConfig:{temperature:0,responseMimeType:'application/json'}}});usedSearch=true}catch(searchError){j=await geminiProxy({action:'generate',model,body:{contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0,responseMimeType:'application/json'}}})}const txt=((j.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||'').join('').replace(/```json|```/g,'');const result=JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1));if(Number.isInteger(result.answerIndex)&&result.answerIndex>=0&&result.answerIndex<item.o.length){const suggestion=result.answerIndex;const explanation=(result.explanation||'')+'\nĐộ tin cậy: '+Math.round((result.confidence||0)*100)+'%.\nBạn có muốn lưu đáp án AI gợi ý không?';if(confirm('AI gợi ý đáp án '+String.fromCharCode(65+suggestion)+'.\n'+explanation)){item.a=suggestion;item.ai=true;save();bnote='Đã lưu đáp án AI gợi ý '+String.fromCharCode(65+suggestion)+'. '+(usedSearch?'Có dùng Google Search grounding. ':'Không có tra cứu web. ')+'Hãy tự kiểm tra lại.'}else bnote='AI gợi ý '+String.fromCharCode(65+suggestion)+', chưa lưu. '+(usedSearch?'Có dùng Google Search grounding. ':'Không có tra cứu web. ')+(result.explanation||'')}else bnote='AI chưa đủ cơ sở xác định đáp án. '+(result.explanation||'');render(true)}catch(e){bnote='Không giải được: '+e.message;render(true)}}
+async function solveQuestion(setId,index){const set=LS.sets.find(s=>s.id===setId),item=set&&set.items[index];if(!item)return;try{bnote='AI đang giải câu hỏi...';render(true);let model=gm();if(!model){model=await pickModel();try{localStorage.setItem(MOD,model)}catch(e){}}const prompt='Giải câu trắc nghiệm sau. Chỉ chọn đáp án khi có cơ sở vững chắc. Trả JSON thuần: {\"answerIndex\":0,\"explanation\":\"...\",\"confidence\":0.0}. answerIndex là chỉ số từ 0, hoặc null nếu không đủ dữ kiện. Câu hỏi: '+item.q+'\nCác đáp án: '+item.o.map((x,i)=>i+': '+x).join('\n');let j,usedSearch=false;try{j=await geminiProxy({action:'generate',model,body:{contents:[{parts:[{text:prompt}]}],tools:[{google_search:{}}],generationConfig:{temperature:0,responseMimeType:'application/json'}}});usedSearch=true}catch(searchError){j=await geminiProxy({action:'generate',model,body:{contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0,responseMimeType:'application/json'}}})}const txt=((j.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||'').join('').replace(/```json|```/g,'');const result=JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1));const confidence=Number(result.confidence)||0;if(Number.isInteger(result.answerIndex)&&result.answerIndex>=0&&result.answerIndex<item.o.length&&confidence>=.92){item.a=result.answerIndex;item.ai=true;item.confidence=confidence;save();bnote='Đã tự lưu đáp án AI: '+String.fromCharCode(65+result.answerIndex)+'. Độ tin cậy AI: '+Math.round(confidence*100)+'%. '+(usedSearch?'Có dùng Google Search grounding.':'Không có tra cứu web.')}else bnote='AI chưa đủ độ tin cậy để tự lưu đáp án. '+(result.explanation||'Bạn có thể sửa đáp án trực tiếp ở dòng câu hỏi nếu đã xác định được đáp án.');render(true)}catch(e){bnote='Không giải được: '+e.message;render(true)}}
 
 /* ---------- giao diện ---------- */
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
@@ -216,10 +293,10 @@ function rAdd(){
  ${[0,1,2,3].map(i=>`<div class="mo"><input type="radio" name="mc" value="${i}" id="mc${i}"><b>${L[i]}.</b><input type="text" class="full" id="mo${i}" placeholder="Đáp án ${L[i]}"></div>`).join('')}
  <p class="mut">Chọn nút tròn ở đáp án đúng. Để trống đáp án không dùng.</p>
  <button class="b" id="ma">Thêm câu này</button></div>
- <div class="card"><b>Đọc ảnh hoặc video tự động bằng Gemini</b>
- <p class="mut">Gemini được gọi qua máy chủ Supabase. Bạn không cần nhập API key trên website; key được giữ trong Secret GEMINI_API_KEY. Ảnh lớn sẽ được chia thành nhiều phần, video sẽ được tách thành các khung hình ngay trên trình duyệt rồi gửi từng phần đã nén đến Gemini. File gốc không tải lên Storage và website không đặt giới hạn 50 MB; file quá lớn hoặc video quá dài vẫn có thể bị giới hạn bởi bộ nhớ/trình duyệt và thời gian xử lý.</p>
+ <div class="card"><b>Đọc ảnh, video và tài liệu tự động</b>
+ <p class="mut">Gemini được gọi qua máy chủ Supabase. Bạn không cần nhập API key trên website; key được giữ trong Secret GEMINI_API_KEY. Website ưu tiên OCR và đọc nội dung ngay trên trình duyệt. PDF, Word, TXT được đọc trực tiếp; ảnh/video được OCR trước. Chỉ phần chưa đọc được hoặc còn thiếu đáp án mới chuyển Gemini. File gốc không tải lên Storage. Không thể cam kết dung lượng vô hạn vì còn giới hạn bộ nhớ, trình duyệt và thời gian xử lý.</p>
  <div class="row"><button class="b g" id="gt">Kiểm tra kết nối AI</button><span class="mut">Mô hình: ${esc(gm()||'Tự chọn khi chạy')}</span></div>
- <label class="drop" id="dz">Bấm để chọn ảnh hoặc video quay màn hình, hoặc kéo thả vào đây<input id="fi" type="file" accept="image/*,video/*" multiple hidden></label>
+ <label class="drop" id="dz">Bấm để chọn ảnh, video, PDF, Word hoặc TXT; hoặc kéo thả vào đây<input id="fi" type="file" accept="image/*,video/*,.pdf,.docx,.txt,.csv,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" multiple hidden></label>
  <pre class="mut" style="white-space:pre-wrap;margin:8px 0 0" id="lg">${esc(log+prog)}</pre></div>
  <div class="card"><b>Dán văn bản hoặc JSON, hoặc tải file .json</b>
  <textarea id="tx" rows="5" placeholder="Dán JSON [{&quot;q&quot;:&quot;Câu hỏi&quot;,&quot;o&quot;:[&quot;A&quot;,&quot;B&quot;,&quot;C&quot;,&quot;D&quot;],&quot;a&quot;:1}] hoặc kết quả của đoạn mã bên dưới">${esc(paste)}</textarea>
@@ -239,7 +316,7 @@ function rAdd(){
  $('#f').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>doImport(String(r.result));r.readAsText(f)};
  $('#cs').onclick=async()=>{try{await navigator.clipboard.writeText($('#snip').value);$('#cs').textContent='Đã sao chép'}catch(e){$('#snip').select()}};
  $('#gt').onclick=async()=>{say('Đang kiểm tra kết nối AI...');try{const m=await pickModel();try{localStorage.setItem(MOD,m)}catch(e){}say('Kết nối AI thành công. Mô hình: '+m)}catch(e){say('Lỗi: '+e.message)}};
- const dz=$('#dz'),fi=$('#fi');fi.onchange=()=>runImages([...fi.files]);dz.ondragover=e=>e.preventDefault();dz.ondrop=e=>{e.preventDefault();runImages([...e.dataTransfer.files].filter(x=>/^(image|video)\//.test(x.type)))};
+ const dz=$('#dz'),fi=$('#fi');fi.onchange=()=>processDocumentFiles([...fi.files]);dz.ondragover=e=>e.preventDefault();dz.ondrop=e=>{e.preventDefault();processDocumentFiles([...e.dataTransfer.files].filter(x=>/^(image|video)\//.test(x.type)||/\.(pdf|docx|txt|csv|md)$/i.test(x.name)))};
  $('#ma').onclick=()=>{const q=$('#mq').value.trim(),os=[0,1,2,3].map(i=>$('#mo'+i).value.trim());const ch=[0,1,2,3].find(i=>$('#mc'+i).checked);
   const idx=[];os.forEach((t,i)=>{if(t)idx.push(i)});
   if(!q||idx.length<2)return say('Cần nội dung câu hỏi và ít nhất 2 đáp án.');
@@ -257,13 +334,13 @@ function rBank(){
  else{const s=e0.s,na=s.items.filter(x=>x.a===null).length;
   h+=`<div class="card"><div class="row"><input id="rn" type="text" value="${esc(s.name)}" maxlength="60" ${e0.mine?'':'disabled'}><b>${s.items.length} câu</b>${na?`<span class="warn">${na} chưa có đáp án</span>`:''}<span class="mut">${esc(bnote)}</span></div>
   <div class="row">${e0.mine?'<button class="b g" id="dd">Lọc câu trùng</button>':'<button class="b g" id="fk">Chép về máy để chỉnh sửa</button>'}<button class="b g" id="cp">Sao chép JSON</button><button class="b g" id="dl">Tải file JSON</button>${e0.mine?`<button class="b g" id="ds">${delAsk?'Bấm lần nữa để xóa bộ':'Xóa bộ'}</button>`:''}</div></div>`;
-  h+=s.items.map((x,i)=>`<div class="card"><div class="top"><b>Câu ${i+1}${x.ai?' (đáp án AI)':''}</b>${e0.mine?`<button class="mk" data-del="${i}">Xóa</button>`:''}</div><div class="qt">${esc(x.q)}</div>${x.o.map((t,j)=>`<div class="opt ${x.a===j?'ok':''}"><span class="rd"></span><span><b>${L[j]}.</b> ${esc(t)}</span></div>`).join('')}${x.a===null?`<div class="warn">Chưa có đáp án đúng</div><button class="b g" data-solve="${i}">AI giải câu này</button>`:''}${x.o.length<4?`<div class="warn">Chỉ có ${x.o.length} đáp án, có thể bị thiếu</div>`:''}</div>`).join('')}
+  h+=s.items.map((x,i)=>`<div class="card"><div class="top"><b>Câu ${i+1}</b>${e0.mine?`<button class="mk" data-del="${i}">Xóa</button>`:''}</div><div class="qline"><div class="qt">${esc(x.q)}</div><select class="answer-edit" data-answer="${i}" aria-label="Sửa đáp án câu ${i+1}" ${e0.mine?'':'disabled'} title="${e0.mine?'Chọn để sửa đáp án':'Sao chép bộ câu hỏi về máy để chỉnh sửa'}"><option value="" ${x.a===null?'selected':''}>(Chưa có đáp án)</option>${x.o.map((t,j)=>`<option value="${j}" ${x.a===j?'selected':''}>(${x.ai?'Đáp án AI':'Đáp án'}: ${L[j]})</option>`).join('')}</select></div>${x.o.map((t,j)=>`<div class="opt ${x.a===j?'ok':''}"><span class="rd"></span><span><b>${L[j]}.</b> ${esc(t)}</span></div>`).join('')}${x.a===null?`<button class="b g" data-solve="${i}">AI giải câu này</button>`:''}${x.o.length<4?`<div class="warn">Chỉ có ${x.o.length} đáp án, có thể bị thiếu</div>`:''}</div>`).join('')}
  if(LS.sets.length||PUB.length)h+=`<div class="card"><details><summary>Tải bản sao lưu toàn bộ bộ câu hỏi</summary><p class="mut">Bấm nút dưới để tải bản sao lưu JSON. Dữ liệu hiện được lưu chung trên Supabase.</p><button class="b g" id="ex">Tải bo-cau-hoi.json (tất cả bộ)</button></details></div>`;
  const v=$('#v');v.innerHTML=h;v.className='locked';
  const mkset=()=>{const n=newName.trim();if(!n)return;createSet(n);adding=false;newName='';bnote='';delAsk=false;render(true)};
  v.oninput=e=>{if(e.target.id==='nm')newName=e.target.value};
  v.onkeydown=e=>{if(e.key==='Enter'&&e.target.id==='nm')mkset()};
- v.onchange=e=>{if(e.target.id==='rn'&&e0&&e0.mine){const n=e.target.value.trim();if(n){e0.s.name=n;save();render(true)}}};
+ v.onchange=e=>{if(e.target.matches('[data-answer]')&&e0&&e0.mine){const i=+e.target.dataset.answer,x=e0.s.items[i],val=e.target.value;x.a=val===''?null:Number(val);x.ai=false;x.confidence=null;save();bnote='Đã lưu đáp án câu '+(i+1)+'.';render(true);return}if(e.target.id==='rn'&&e0&&e0.mine){const n=e.target.value.trim();if(n){e0.s.name=n;save();render(true)}}};
  v.onclick=e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.solve!==undefined){solveQuestion(e0.s.id,+t.dataset.solve);return}
   if(t.dataset.s){cur=t.dataset.s;cfg.set=cur;bnote='';delAsk=false;return render()}
