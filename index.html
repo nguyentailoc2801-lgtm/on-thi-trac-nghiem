@@ -265,7 +265,17 @@ function rAdd(){
  <div class="card"><b>Đọc ảnh hoặc video tự động bằng Gemini</b>
  <p class="mut">Gemini được gọi qua máy chủ Supabase. Bạn không cần nhập API key trên website; key được giữ trong Secret GEMINI_API_KEY. Ảnh lớn sẽ được chia thành nhiều phần, video sẽ được tách thành các khung hình ngay trên trình duyệt rồi gửi từng phần đã nén đến Gemini. File gốc không tải lên Storage và website không đặt giới hạn 50 MB; file quá lớn hoặc video quá dài vẫn có thể bị giới hạn bởi bộ nhớ/trình duyệt và thời gian xử lý.</p>
  <div class="row"><button class="b g" id="gt">Kiểm tra kết nối AI</button><span class="mut">Mô hình: ${esc(gm()||'Tự chọn khi chạy')}</span></div>
- <label class="drop" id="dz">Bấm để chọn ảnh, video hoặc file Word (.docx), hoặc kéo thả vào đây<input id="fi" type="file" accept="image/*,video/*,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden></label>
+ <div class="card" style="background:var(--soft);margin-top:10px">
+ <b>Chọn nội dung để tải lên (đã tách riêng cho điện thoại)</b>
+ <div class="row" style="margin-top:10px;gap:8px">
+  <label class="b g" for="docxPick" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;cursor:pointer">📄 Chọn file Word (.docx)</label>
+  <input id="docxPick" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
+  <label class="b" for="mediaPick" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;cursor:pointer">🖼️ Chọn ảnh / video</label>
+  <input id="mediaPick" type="file" accept="image/*,video/*" multiple style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none">
+ </div>
+ <p class="mut" style="margin:8px 0 0">Trên Android, nút Word sẽ mở trình chọn tệp để tìm trong Tệp của tôi / Downloads. Nút ảnh-video dùng để chọn media.</p>
+ <div class="drop" id="dz" style="margin-top:10px">Hoặc kéo thả ảnh, video, file Word vào đây (trên máy tính)</div>
+ </div>
  <pre class="mut" style="white-space:pre-wrap;margin:8px 0 0" id="lg">${esc(log+prog)}</pre></div>
  <div class="card"><b>Dán văn bản hoặc JSON, hoặc tải file .json</b>
  <textarea id="tx" rows="5" placeholder="Dán JSON [{&quot;q&quot;:&quot;Câu hỏi&quot;,&quot;o&quot;:[&quot;A&quot;,&quot;B&quot;,&quot;C&quot;,&quot;D&quot;],&quot;a&quot;:1}] hoặc kết quả của đoạn mã bên dưới">${esc(paste)}</textarea>
@@ -285,7 +295,7 @@ function rAdd(){
  $('#f').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>doImport(String(r.result));r.readAsText(f)};
  $('#cs').onclick=async()=>{try{await navigator.clipboard.writeText($('#snip').value);$('#cs').textContent='Đã sao chép'}catch(e){$('#snip').select()}};
  $('#gt').onclick=async()=>{say('Đang kiểm tra kết nối AI...');try{const m=await pickModel();try{localStorage.setItem(MOD,m)}catch(e){}say('Kết nối AI thành công. Mô hình: '+m)}catch(e){say('Lỗi: '+e.message)}};
- const dz=$('#dz'),fi=$('#fi');fi.onchange=()=>runFiles([...fi.files]);dz.ondragover=e=>e.preventDefault();dz.ondrop=e=>{e.preventDefault();runFiles([...e.dataTransfer.files].filter(x=>/^(image|video)\//.test(x.type)||/\.docx$/i.test(x.name)))};
+ const dz=$('#dz'),docxPick=$('#docxPick'),mediaPick=$('#mediaPick');docxPick.onchange=()=>{runFiles([...docxPick.files]);docxPick.value=''};mediaPick.onchange=()=>{runFiles([...mediaPick.files]);mediaPick.value=''};dz.ondragover=e=>e.preventDefault();dz.ondrop=e=>{e.preventDefault();runFiles([...e.dataTransfer.files].filter(x=>/^(image|video)\//.test(x.type)||/\.docx$/i.test(x.name)))};
  $('#ma').onclick=()=>{const q=$('#mq').value.trim(),os=[0,1,2,3].map(i=>$('#mo'+i).value.trim());const ch=[0,1,2,3].find(i=>$('#mc'+i).checked);
   const idx=[];os.forEach((t,i)=>{if(t)idx.push(i)});
   if(!q||idx.length<2)return say('Cần nội dung câu hỏi và ít nhất 2 đáp án.');
