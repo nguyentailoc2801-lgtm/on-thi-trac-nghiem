@@ -293,6 +293,18 @@ function parseDocxXml(xml,numberingXml){
     }
     current.afterPrompt=true;continue;
    }
+   // Một số tài liệu đặt phương án A ngay cuối dòng câu hỏi, ví dụ:
+   // "... không được phát hành chứng khoán: A. Hợp tác xã".
+   // Nếu chỉ có một nhãn ở cuối phần dẫn và chưa có phương án nào,
+   // tách phần dẫn khỏi phương án thay vì nuốt A vào nội dung câu hỏi.
+   if(marks.length===1&&marks[0].labelStart>0&&current.opts.length===0){
+    const a=marks[0],prefix=line.slice(0,a.labelStart).trim();
+    if(/[?:]$/.test(prefix)){
+     current.q+=(current.q?' ':'')+prefix;
+     addOption(a.label,line.slice(a.contentStart).trim());
+     current.afterPrompt=true;continue;
+    }
+   }
    const labelMatch=line.match(/^([A-F])[.)]\s*(.+)$/i);
    if(labelMatch){addOption(labelMatch[1].toUpperCase(),labelMatch[2]);current.afterPrompt=true;continue}
    if(isAlphaList){addOption(null,line);current.afterPrompt=true;continue}
