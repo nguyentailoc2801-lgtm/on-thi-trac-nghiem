@@ -17,7 +17,7 @@ body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-appl
 .tabs button.on{background:var(--ac);color:var(--on);border-color:var(--ac)}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
 .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:14px}
-.qt{margin-bottom:10px;font-weight:500}
+.qt{margin-bottom:10px;font-weight:500;white-space:pre-wrap;overflow-wrap:anywhere}
 .opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--bd);border-radius:8px;margin-bottom:8px;cursor:pointer;background:var(--card)}
 .rd{flex:none;width:16px;height:16px;margin-top:4px;border:2px solid var(--mut);border-radius:50%}
 .opt.sel .rd{border-color:var(--ac);background:radial-gradient(var(--ac) 45%,transparent 50%)}
@@ -93,6 +93,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const norm=s=>String(s).toLowerCase().replace(/\s+/g,' ').trim();
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 let LS={sets:[]},PUB=[],cur=null,tab='bank',T=null,log='',prog='',busy=false,paste='',bnote='',adding=false,newName='',delAsk=false,answerEdit=false,storeOk=true,cfg={n:20,sh:true,set:null};
+let stagedMedia=[];
 const SB_URL='https://yyuxykbdjdvsbgqqpvhz.supabase.co',SB_KEY='sb_publishable_CJtmyphwVUoD4zA_kdM12A_fw5kXMYF';
 let remoteReady=false,remoteBusy=false,remotePending=false,remoteStatus='Đang kết nối cơ sở dữ liệu dùng chung...',lastRemoteHash='';
 
@@ -381,7 +382,18 @@ document.addEventListener('paste',e=>{if(tab!=='add')return;const fs=[...(e.clip
 async function extractDocxFullText(file){
  const zip=await JSZip.loadAsync(file),f=zip.file('word/document.xml');if(!f)throw new Error('Không tìm thấy nội dung Word.');
  const xml=await f.async('string'),doc=new DOMParser().parseFromString(xml,'application/xml');if(doc.querySelector('parsererror'))throw new Error('File Word không đọc được.');
- const paras=[...doc.getElementsByTagNameNS(WNS,'p')];return paras.map(p=>wText(p)).filter(Boolean).join('\n');
+ const body=doc.getElementsByTagNameNS(WNS,'body')[0]||doc.documentElement;const out=[];for(const node of [...body.children]){if(node.localName==='p'){const t=wText(node);if(t)out.push(t);}else if(node.localName==='tbl'){for(const tr of [...node.children].filter(x=>x.localName==='tr')){const cells=[...tr.children].filter(x=>x.localName==='tc').map(tc=>[...tc.children].filter(x=>x.localName==='p').map(wText).filter(Boolean).join('\n'));if(cells.some(Boolean))out.push('【表格行：'+cells.map((v,i)=>'第'+(i+1)+'列：\n'+v).join('\n')+'】');}}}return out.join('\n');
+}
+function parseAIDocument(t){
+ t=String(t||'').replace(/```json|```/g,'');const a=t.indexOf('['),b=t.lastIndexOf(']');if(a<0||b<a)throw new Error('AI không trả về danh sách câu hỏi hợp lệ');
+ const rows=JSON.parse(t.slice(a,b+1));if(!Array.isArray(rows))throw new Error('Kết quả AI không phải danh sách');
+ return rows.filter(x=>x&&typeof x.q==='string'&&Array.isArray(x.o)).map(x=>{
+  const raw=String(x.answerText??'').trim();let ix=null;
+  // Only accept an explicit answer-key value (A, B, C...) read from the document's answer column.
+  const m=raw.match(/^(?:đáp\s*án\s*[:：]?\s*)?([A-F])(?:[.)\s]*)$/i);
+  if(m){const n='ABCDEF'.indexOf(m[1].toUpperCase());if(n>=0&&n<x.o.length)ix=n;}
+  return {q:x.q,o:x.o.map(v=>String(v)),a:ix,answerText:raw,ai:false,source:ix===null?'ai-document-unanswered':'text',...(Number.isFinite(Number(x.docNumber))?{docNumber:Number(x.docNumber)}:{})};
+ });
 }
 async function runAiDocument(files){
  if(busy||!files.length)return;busy=true;log='';prog='Đang chuẩn bị gửi tài liệu trực tiếp cho AI...';render(true);
@@ -395,19 +407,19 @@ async function runAiDocument(files){
     chunks=[{kind:'pdf',blob:file}];
    }else if(/\.docx$/i.test(file.name)||file.type==='application/vnd.openxmlformats-officedocument.wordprocessingml.document'){
     const full=await extractDocxFullText(file);if(!full.trim())throw new Error('Tài liệu Word không có văn bản đọc được.');
-    const size=14000;for(let i=0;i<full.length;i+=size)chunks.push({kind:'text',text:full.slice(i,i+size)});
+    const paras=full.split(/\n+/).filter(x=>x.trim());let curText='',prev='';for(const para of paras){if(curText.length+para.length>11000&&curText){chunks.push({kind:'text',text:(prev?'NGỮ CẢNH CUỐI PHẦN TRƯỚC:\n'+prev+'\n':'')+curText});prev=curText.slice(-1800);curText='';}curText+=(curText?'\n':'')+para;}if(curText)chunks.push({kind:'text',text:(prev?'NGỮ CẢNH CUỐI PHẦN TRƯỚC:\n'+prev+'\n':'')+curText});
    }else if(/\.txt$/i.test(file.name)||file.type.startsWith('text/')){
-    const full=await file.text();const size=14000;for(let i=0;i<full.length;i+=size)chunks.push({kind:'text',text:full.slice(i,i+size)});
+    const full=await file.text();const paras=full.split(/\n+/).filter(x=>x.trim());let curText='',prev='';for(const para of paras){if(curText.length+para.length>11000&&curText){chunks.push({kind:'text',text:(prev?'NGỮ CẢNH CUỐI PHẦN TRƯỚC:\n'+prev+'\n':'')+curText});prev=curText.slice(-1800);curText='';}curText+=(curText?'\n':'')+para;}if(curText)chunks.push({kind:'text',text:(prev?'NGỮ CẢNH CUỐI PHẦN TRƯỚC:\n'+prev+'\n':'')+curText});
    }else throw new Error('Chức năng gửi file AI hiện hỗ trợ DOCX, PDF và TXT.');
    for(let ci=0;ci<chunks.length;ci++){
     prog=`Đang gửi toàn bộ nội dung ${file.name} cho AI (${ci+1}/${chunks.length})...`;render(true);
     const c=chunks[ci];
-    const instruction='Bạn là hệ thống trích xuất câu hỏi trắc nghiệm. Đọc nội dung tài liệu được gửi và chỉ trích xuất câu hỏi cùng các phương án thực sự có trong tài liệu. Không tự tạo, không suy diễn, không bịa thêm bất kỳ phương án nào. Giữ đúng nhãn A,B,C,D...; nếu thiếu phương án thì để thiếu, không đổi nhãn. Không coi gạch đầu dòng trong thân đề là phương án nếu không có nhãn đáp án rõ ràng. Giữ số câu gốc trong docNumber. Chỉ trả JSON thuần dạng [{"q":"...","o":["..."],"a":null,"docNumber":1}]. Nếu không đọc đủ thì không tự điền phần thiếu.';
+    const instruction='Bạn chỉ làm nhiệm vụ chép lại tài liệu, KHÔNG giải câu hỏi. Trích xuất nguyên văn câu hỏi, giữ xuống dòng, thụt dòng, dấu đầu dòng (•, -, –) và khoảng cách giữa các ý bằng ký tự \n trong trường q. Các ý gạch đầu dòng thuộc thân đề phải nằm nguyên trong q, tuyệt đối KHÔNG chuyển thành lựa chọn. Chỉ tạo lựa chọn từ các đoạn có nhãn phương án rõ ràng A., A), B., B)... hoặc định dạng numbering chữ cái trong tài liệu. Không tự tạo, không suy diễn, không bịa hoặc tự đánh lại nhãn. Giữ nguyên thứ tự/nhãn và số câu gốc. Đọc đáp án CHỈ từ cột/ô đáp án riêng cạnh câu hỏi (nếu tài liệu có cấu trúc bảng); không giải, không suy luận đáp án từ kiến thức, không đoán. Trả answerText đúng nguyên văn ô đáp án (ví dụ D); nếu không nhìn thấy cột đáp án hoặc không chắc, answerText là chuỗi rỗng. Trường a luôn null, không được tự điền. Trả JSON thuần dạng [{"q":"...","o":["..."],"a":null,"answerText":"D","docNumber":1}]. Nếu tài liệu bị chia trang/phần, không được tự bịa phần bị khuất; dùng ngữ cảnh cuối phần trước chỉ để nối tiếp đúng câu đang dang dở.';
     let parts=[{text:instruction+(chunks.length>1?` Đây là phần ${ci+1}/${chunks.length} của cùng tài liệu; chỉ trích xuất câu có nội dung trong phần này, không tự nối hoặc bịa phần còn thiếu.`:'')}];
     if(c.kind==='pdf')parts.unshift({inlineData:{mimeType:'application/pdf',data:await b64(c.blob)}});else parts.push({text:'NỘI DUNG TÀI LIỆU:\n'+c.text});
     const j=await geminiProxy({action:'generate',model,body:{contents:[{parts}],generationConfig:{temperature:0,responseMimeType:'application/json'}}});
     const txt=((j.candidates||[])[0]?.content?.parts||[]).map(x=>x.text||'').join('');if(!txt.trim())throw new Error('AI không trả nội dung cho '+file.name);
-    const qs=parseAI(txt).map(x=>({...x,source:'ai-document'}));const [n,d]=addQs(sid,qs);totalAdded+=n;totalMerged+=d;
+    const qs=parseAIDocument(txt);const [n,d]=addQs(sid,qs);totalAdded+=n;totalMerged+=d;
    }
   }
   log=`AI đã đọc tài liệu trực tiếp. Thêm ${totalAdded} câu mới, ghép/cập nhật ${totalMerged} câu. Không tự xóa câu cũ.`;
@@ -439,10 +451,10 @@ function rAdd(){
  <div class="card"><b>Đọc ảnh hoặc video tự động bằng Gemini</b>
  <p class="mut">Gemini được gọi qua máy chủ Supabase. Bạn không cần nhập API key trên website; key được giữ trong Secret GEMINI_API_KEY. Ảnh lớn sẽ được chia thành nhiều phần, video sẽ được tách thành các khung hình ngay trên trình duyệt rồi gửi từng phần đã nén đến Gemini. File gốc không tải lên Storage và website không đặt giới hạn 50 MB; file quá lớn hoặc video quá dài vẫn có thể bị giới hạn bởi bộ nhớ/trình duyệt và thời gian xử lý.</p>
  <div class="row"><button class="b g" id="gt">Kiểm tra kết nối AI</button><span class="mut">Mô hình: ${esc(gm()||'Tự chọn khi chạy')}</span></div>
- <label class="drop" id="dz-media" style="display:block;margin:8px 0">Chọn ảnh hoặc video gửi thẳng Gemini (bỏ qua bộ đọc web)<input id="fi-media" type="file" accept="image/*,video/*" multiple hidden></label>
+ <label class="drop" id="dz-media" style="display:block;margin:8px 0">Chọn ảnh hoặc video tải lên website trước<input id="fi-media" type="file" accept="image/*,video/*" multiple hidden></label><div class="row"><span class="mut" id="media-picked">Chưa chọn ảnh/video</span><button class="b" id="send-media-ai" disabled>Gửi ảnh/video đã chọn cho AI</button></div>
  <label class="drop" id="dz-docx" style="display:block;margin:8px 0">Chọn file Word (.docx) để nhập câu hỏi<input id="fi-docx" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden></label>
  <label class="drop" id="dz-ai-file" style="display:block;margin:8px 0;border-color:#8b5cf6">Gửi cả file trực tiếp cho AI đọc (bỏ qua bộ đọc câu hỏi của website) – DOCX / PDF / TXT<input id="fi-ai-file" type="file" accept=".docx,.pdf,.txt,application/pdf,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden></label>
- <p class="mut">Ảnh/video ở ô riêng bên trên cũng được gửi thẳng tới Gemini; không dùng bộ tách câu hỏi Word của website.</p>
+ <p class="mut">Ảnh/video được chọn trước và giữ ở website. Chỉ khi bấm nút “Gửi ảnh/video đã chọn cho AI” thì mới gửi sang Gemini; không chạy qua bộ đọc Word.</p>
  <p class="mut">Có thể kéo thả ảnh/video vào nút thứ nhất hoặc file Word vào nút thứ hai.</p>
  <pre class="mut" style="white-space:pre-wrap;margin:8px 0 0" id="lg">${esc(log+prog)}</pre></div>
  <div class="card"><b>Dán văn bản hoặc JSON, hoặc tải file .json</b>
@@ -464,7 +476,7 @@ function rAdd(){
  $('#cs').onclick=async()=>{try{await navigator.clipboard.writeText($('#snip').value);$('#cs').textContent='Đã sao chép'}catch(e){$('#snip').select()}};
  $('#gt').onclick=async()=>{say('Đang kiểm tra kết nối AI...');try{const m=await pickModel();try{localStorage.setItem(MOD,m)}catch(e){}say('Kết nối AI thành công. Mô hình: '+m)}catch(e){say('Lỗi: '+e.message)}};
  const fim=$('#fi-media'),fid=$('#fi-docx'),fai=$('#fi-ai-file'),dzm=$('#dz-media'),dzd=$('#dz-docx'),dzai=$('#dz-ai-file');
- fim.onchange=()=>runImages([...fim.files]);fid.onchange=()=>runDocx([...fid.files]);if(fai)fai.onchange=()=>runAiDocument([...fai.files]);
+ fim.onchange=()=>{stagedMedia=[...fim.files];const lab=$('#media-picked'),btn=$('#send-media-ai');if(lab)lab.textContent=stagedMedia.length?stagedMedia.map(f=>f.name).join(', '):'Chưa chọn ảnh/video';if(btn)btn.disabled=!stagedMedia.length;};const sendMedia=$('#send-media-ai');if(sendMedia)sendMedia.onclick=()=>{if(stagedMedia.length){const files=[...stagedMedia];stagedMedia=[];fim.value='';sendMedia.disabled=true;if($('#media-picked'))$('#media-picked').textContent='Đang gửi cho AI...';runImages(files)}};fid.onchange=()=>runDocx([...fid.files]);if(fai)fai.onchange=()=>runAiDocument([...fai.files]);
  for(const [dz,kind] of [[dzm,'media'],[dzd,'docx'],[dzai,'ai']]){dz.ondragover=e=>{e.preventDefault();dz.classList.add('drag')};dz.ondragleave=()=>dz.classList.remove('drag');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('drag');const fs=[...e.dataTransfer.files];if(kind==='docx')runDocx(fs.filter(x=>/\.docx$/i.test(x.name)));else if(kind==='ai')runAiDocument(fs.filter(x=>/\.(docx|pdf|txt)$/i.test(x.name)));else runImages(fs.filter(x=>/^(image|video)\//.test(x.type)))}}
  $('#ma').onclick=()=>{const q=$('#mq').value.trim(),os=[0,1,2,3].map(i=>$('#mo'+i).value.trim());const ch=[0,1,2,3].find(i=>$('#mc'+i).checked);
   const idx=[];os.forEach((t,i)=>{if(t)idx.push(i)});
@@ -484,7 +496,7 @@ function rBank(){
   h+=`<div class="card"><div class="row"><input id="rn" type="text" value="${esc(s.name)}" maxlength="60" ${e0.mine?'':'disabled'}><b>${s.items.length} câu</b>${na?`<span class="warn">${na} chưa có đáp án</span>`:''}<span class="mut">${esc(bnote)}</span></div>
   <div class="row">${e0.mine?'<button class="b g" id="dd">Lọc câu trùng</button><button class="b g" id="ae">Chỉnh sửa đáp án</button>':'<button class="b g" id="fk">Chép về máy để chỉnh sửa</button>'}${answerEdit&&e0.mine?'<button class="b" id="as">Lưu tất cả đáp án</button><button class="b g" id="ac">Hủy chỉnh sửa</button>':''}<button class="b g" id="cp">Sao chép JSON</button><button class="b g" id="dl">Tải file JSON</button>${e0.mine?`<button class="b g" id="ds">${delAsk?'Bấm lần nữa để xóa bộ':'Xóa bộ'}</button>`:''}</div></div>`;
   h+=`<div class="bank-nav"><div class="row" style="justify-content:space-between"><b>${s.items.length} câu hỏi</b><span class="mut">Dùng nút nổi để chuyển nhanh đến câu</span></div><div class="mut">Xanh: đáp án trong tài liệu · Đỏ: đáp án AI · Xám: chưa có đáp án</div>${e0.mine&&na?'<div class="row"><button class="b g" id="solve-all">AI giải tất cả câu còn thiếu đáp án</button></div>':''}</div>`;
-  h+=s.items.map((x,i)=>`<div class="card" id="bank-q-${i}"><div class="top"><span><b>${displayQNo(x,i)}</b>${e0.mine?` <button class="mk" data-renumber="${i}" title="Sửa số câu">Viết</button>`:''}</span><span style="color:${x.ai?'#d93025':'var(--mut)'};font-size:${x.ai?'16px':'14px'};font-weight:700">${x.a===null?'Chưa có đáp án':x.source==='ai'||x.ai?'Đáp án AI: '+L[x.a]:x.source==='marked'?'Đáp án nhận diện: '+L[x.a]:'Đáp án: '+L[x.a]}</span>${e0.mine?`<button class="mk" data-del="${i}">Xóa</button>`:''}</div><div class="qt">${esc(x.q)}</div>${x.source==='docx-data'?`<div class="mut">${x.answerText?'Giá trị/đáp án trong tài liệu: '+esc(x.answerText):'Câu này không có đủ phương án trắc nghiệm trong tài liệu.'}</div>`:x.o.map((t,j)=>answerEdit&&e0.mine?`<label class="opt ${x.a===j?'ok':''}"><input type="radio" name="ea${i}" value="${j}" ${x.a===j?'checked':''}> <span><b>${L[j]}.</b> ${esc(t)}</span></label>`:`<div class="opt ${x.a===j?'ok':''}"><span class="rd">${x.source==='marked'&&x.a===j?'✓':''}</span><span><b>${L[j]}.</b> ${esc(t)}</span></div>`).join('')}${x.a===null?`<div class="warn">Chưa có đáp án đúng</div>${x.source==='docx-data'?'':'<button class="b g" data-solve="'+i+'">AI giải câu này</button>'}`:''}${x.o.length===3?`<div class="warn">* Có 3 lựa chọn — cần kiểm tra lại vì có thể tài liệu bị nhận diện thiếu đáp án.</div>`:''}</div>`).join('')}
+  h+=s.items.map((x,i)=>`<div class="card" id="bank-q-${i}"><div class="top"><span><b>${displayQNo(x,i)}</b>${e0.mine?` <button class="mk" data-renumber="${i}" title="Sửa số câu">Viết</button>`:''}</span><span style="color:${x.ai?'#d93025':'var(--mut)'};font-size:${x.ai?'16px':'14px'};font-weight:700">${x.a===null?'Chưa có đáp án':x.source==='ai'||x.ai?'Đáp án AI: '+L[x.a]:x.source==='marked'?'Đáp án nhận diện: '+L[x.a]:'Đáp án: '+L[x.a]}</span>${e0.mine?`<button class="mk" data-del="${i}">Xóa</button>`:''}</div><div class="qt">${esc(x.q)}</div>${x.source==='docx-data'?`<div class="mut">${x.answerText?'Giá trị/đáp án trong tài liệu: '+esc(x.answerText):'Câu này không có đủ phương án trắc nghiệm trong tài liệu.'}</div>`:x.o.map((t,j)=>answerEdit&&e0.mine?`<label class="opt ${x.a===j?'ok':''}"><input type="radio" name="ea${i}" value="${j}" ${x.a===j?'checked':''}> <span><b>${L[j]}.</b> ${esc(t)}</span></label>`:`<div class="opt ${x.a===j?'ok':''}"><span class="rd">${x.source==='marked'&&x.a===j?'✓':''}</span><span><b>${L[j]}.</b> ${esc(t)}</span></div>`).join('')}${x.a===null?`<div class="warn">Chưa có đáp án đúng</div>${(x.source==='docx-data'||x.source==='ai-document-unanswered')?'':'<button class="b g" data-solve="'+i+'">AI giải câu này</button>'}`:''}${x.o.length===3?`<div class="warn">* Có 3 lựa chọn — cần kiểm tra lại vì có thể tài liệu bị nhận diện thiếu đáp án.</div>`:''}</div>`).join('')}
  if(LS.sets.length||PUB.length)h+=`<div class="card"><details><summary>Tải bản sao lưu toàn bộ bộ câu hỏi</summary><p class="mut">Bấm nút dưới để tải bản sao lưu JSON. Dữ liệu hiện được lưu chung trên Supabase.</p><button class="b g" id="ex">Tải bo-cau-hoi.json (tất cả bộ)</button></details></div>`;
  const v=$('#v');v.innerHTML=h;v.className='locked';
  if(e0){const s=e0.s;v.insertAdjacentHTML('beforeend',`<div class="bank-float"><button type="button" class="bank-float-btn" id="bank-float-toggle" aria-expanded="false">☷ <span>Danh sách câu</span></button><div class="bank-float-panel" id="bank-float-panel" hidden><div class="bank-float-head"><b>Đi đến câu</b><button type="button" class="bank-float-close" id="bank-float-close" aria-label="Đóng">×</button></div><div class="bank-nav-grid">${s.items.map((x,i)=>`<button class="qnum ${x.a===null?'empty':(x.source==='ai'||x.ai?'ai':'answered')}" data-bankgoto="${i}" title="${displayQNo(x,i)}">${x.docNumber??(i+1)}</button>`).join('')}</div><div class="mut" style="margin-top:8px">Xanh: có đáp án · Đỏ: AI · Xám: chưa có</div></div></div>`)}
