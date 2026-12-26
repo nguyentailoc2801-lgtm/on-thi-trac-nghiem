@@ -200,7 +200,7 @@ async function slices(f){
 /* ---------- Đọc trực tiếp Word DOCX: bảng STT | Nội dung câu hỏi | Đáp án ---------- */
 const WNS='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 function wText(el){return [...el.getElementsByTagNameNS(WNS,'t')].map(n=>n.textContent||'').join('')}
-function wNum(p){const n=p.getElementsByTagNameNS(WNS,'numId')[0];return n?n.getAttributeNS(WNS,'val'):null}
+function wNum(p){let n=p.getElementsByTagNameNS(WNS,'numId')[0];if(!n)n=p.querySelector('numId');return n?(n.getAttributeNS(WNS,'val')||n.getAttribute('w:val')||n.getAttribute('val')):null}
 function cleanCellParas(tc){return [...tc.children].filter(x=>x.localName==='p').map(p=>({text:wText(p).replace(/\u00a0/g,' ').trim(),num:wNum(p)})).filter(x=>x.text)}
 function splitLabeledOptions(text){const s=String(text||'').replace(/\s+/g,' ').trim();const re=/(?:^|\s)([A-F])[.)]\s*/g;let m,ms=[];while((m=re.exec(s)))ms.push({i:m.index,at:re.lastIndex,label:m[1]});if(ms.length<2)return null;const out=[];for(let i=0;i<ms.length;i++){const end=i+1<ms.length?ms[i+1].i:s.length;let val=s.slice(ms[i].at,end).trim();if(val)out.push({label:ms[i].label,text:val})}return out.length>=2?out:null}
 function parseDocxXml(xml,numberingXml){
@@ -221,7 +221,13 @@ function parseDocxXml(xml,numberingXml){
   if(marks.length){const prefix=t.slice(0,marks[0].i).trim();if(prefix){if(optionMode&&current.opts.length)current.opts[current.opts.length-1].text+=' '+prefix;else current.q+=(current.q?' ':'')+prefix}
    for(let mi=0;mi<marks.length;mi++){const end=mi+1<marks.length?marks[mi+1].i:t.length;const val=t.slice(marks[mi].at,end).trim();if(val)current.opts.push({label:marks[mi].label,text:val})}optionMode=true;continue}
   if(!optionMode&&!p.num){current.q+=(current.q?' ':'')+t;continue}
-  if(p.num){current.opts.push({label:'ABCDEF'[current.opts.length]||'F',text:t});optionMode=true;continue}
+  // Các lựa chọn trong DOCX thường là danh sách Word có numId; ở phần bị ngắt
+  // sang bảng/trang kế tiếp, numId đôi khi bị mất khi Word xuất lại tài liệu.
+  // Nếu một hàng không có STT chứa nhiều đoạn riêng và câu hiện tại đã có A/B...,
+  // coi từng đoạn là phương án tiếp theo, không gộp tất cả thành một phương án.
+  if(p.num || (optionMode && qps.length>1 && pi>0)){
+   current.opts.push({label:'ABCDEF'[current.opts.length]||'F',text:t});optionMode=true;continue
+  }
   const prev=current.opts[current.opts.length-1];const continuation=prev&&(/[,:;]$/.test(prev.text)||/^[a-zà-ỹ([{]/.test(t));
   if(continuation)prev.text+=' '+t;else current.opts.push({label:'ABCDEF'[current.opts.length]||'F',text:t});optionMode=true;
  }
@@ -232,7 +238,7 @@ function parseDocxXml(xml,numberingXml){
  return out.map(x=>{const pairs=x.o.map((t,i)=>({t,label:'ABCDEF'[i]}));return {...x,o:pairs.map(z=>z.t),a:x.a}});
 }
 async function readDocx(file){if(!window.JSZip)throw new Error('Không tải được bộ đọc DOCX. Hãy kiểm tra kết nối mạng rồi thử lại.');const zip=await JSZip.loadAsync(file);const d=zip.file('word/document.xml'),n=zip.file('word/numbering.xml');if(!d)throw new Error('Không tìm thấy nội dung Word trong file.');return parseDocxXml(await d.async('string'),n?await n.async('string'):'')}
-async function runDocx(files){if(busy||!files.length)return;busy=true;log='';prog='Đang đọc cấu trúc bảng Word...';render(true);try{const qs=[];for(const f of files){const a=await readDocx(f);qs.push(...a);prog=`Đã đọc ${a.length} câu từ ${f.name}\n`;render(true)}if(!qs.length)throw new Error('Không tìm thấy bảng câu hỏi 3 cột STT – Nội dung câu hỏi – Đáp án.');const sid=target(),removedOld=dedupeSet(sid),[n,d]=addQs(sid,qs);log=`Đã đọc ${qs.length} dòng từ file Word. Thêm mới ${n} câu, bỏ qua/ghép ${d} câu trùng; đồng thời dọn ${removedOld} câu trùng đã tồn tại từ lần nhập trước.`;const missing=LS.sets.find(x=>x.id===sid).items.filter(x=>x.a===null).length;const dataOnly=qs.filter(x=>x.source==='docx-data').length;if(dataOnly)log+=`\nCó ${dataOnly} dòng thiếu phương án; hệ thống giữ nguyên nội dung, không tự tạo lựa chọn. Nếu AI không thể chọn đáp án từ dữ liệu hiện có, câu sẽ giữ màu xám.`;if(missing){busy=false;render(true);await solveAllMissing(sid)}}catch(e){log='Lỗi đọc Word: '+e.message}finally{prog='';busy=false;render(true)}}
+async function runDocx(files){if(busy||!files.length)return;busy=true;log='';prog='Đang đọc cấu trúc bảng Word...';render(true);try{const qs=[];for(const f of files){const a=await readDocx(f);qs.push(...a);prog=`Đã đọc ${a.length} câu từ ${f.name}\n`;render(true)}if(!qs.length)throw new Error('Không tìm thấy bảng câu hỏi 3 cột STT – Nội dung câu hỏi – Đáp án.');const sid=target(),removedOld=dedupeSet(sid),[n,d]=addQs(sid,qs);log=`Đã đọc ${qs.length} dòng từ file Word. Thêm mới ${n} câu, bỏ qua/ghép ${d} câu trùng; đồng thời dọn ${removedOld} câu trùng đã tồn tại từ lần nhập trước.`;const missing=LS.sets.find(x=>x.id===sid).items.filter(x=>x.a===null).length;const dataOnly=qs.filter(x=>x.source==='docx-data').length;if(dataOnly)log+=`\nCó ${dataOnly} câu trong tài liệu không có đủ phương án trắc nghiệm A/B/C/D (một số là câu tính toán có đáp án dạng số). Hệ thống vẫn giữ nội dung và đáp án gốc, không tự bịa phương án.`;if(missing){busy=false;render(true);await solveAllMissing(sid)}}catch(e){log='Lỗi đọc Word: '+e.message}finally{prog='';busy=false;render(true)}}
 async function runFiles(files){const docs=files.filter(f=>/\.docx$/i.test(f.name)||f.type==='application/vnd.openxmlformats-officedocument.wordprocessingml.document');const media=files.filter(f=>f.type.startsWith('image/')||f.type.startsWith('video/'));if(docs.length)await runDocx(docs);if(media.length)await runImages(media)}
 
 async function runImages(files){
