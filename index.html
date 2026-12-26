@@ -315,14 +315,18 @@ function parseDocxXml(xml,numberingXml){
    }
    const labelMatch=line.match(/^([A-F])[.)]\s*(.+)$/i);
    if(labelMatch){addOption(labelMatch[1].toUpperCase(),labelMatch[2]);current.afterPrompt=true;continue}
+   // Chỉ numbering kiểu chữ cái A/B/C... mới được xem là phương án tự động.
+   // Các ý gạch đầu dòng, kể cả sau dấu hai chấm, luôn thuộc phần đề bài.
    if(isAlphaList){addOption(null,line);current.afterPrompt=true;continue}
-   // Không lấy gạch đầu dòng làm phương án. Chỉ bắt đầu nhóm phương án không nhãn
-   // sau khi câu dẫn đã kết thúc bằng dấu hỏi hoặc dấu hai chấm.
-   const promptEnd=/[?:]\s*$/.test(line);
-   if(current.afterPrompt&&current.opts.length){addOption(null,line);continue}
-   if(current.afterPrompt&&!current.opts.length){addOption(null,line);continue}
+   const isBullet=/^(?:[-–—•▪◦‣]|\u2022)\s*/.test(line);
+   if(isBullet || fmt==='bullet'){
+    current.q+=(current.q?'\n':'')+line;
+    continue;
+   }
+   // Không suy đoán đoạn văn không có nhãn A-F thành đáp án chỉ vì
+   // câu dẫn kết thúc bằng dấu hai chấm. Giữ nguyên nội dung đề bài.
    current.q+=(current.q?' ':'')+line;
-   if(promptEnd)current.afterPrompt=true;
+   if(/[?:]\s*$/.test(line))current.afterPrompt=true;
   }
  };
  for(const tbl of tables){
