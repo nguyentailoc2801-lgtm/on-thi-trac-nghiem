@@ -102,8 +102,33 @@ const clean=arr=>(Array.isArray(arr)?arr:[]).filter(x=>x&&typeof x.q==='string'&
 const tk=s=>new Set(norm(s).replace(/[^\p{L}\p{N}\s]/gu,' ').split(/\s+/).filter(Boolean));
 const sim=(a,b)=>{let i=0;for(const w of a)if(b.has(w))i++;return i/(a.size+b.size-i||1)};
 const ov=(a,b)=>{let i=0;for(const w of a)if(b.has(w))i++;return i/(Math.min(a.size,b.size)||1)};
-const same=(a,b)=>sim(tk(a.q),tk(b.q))>=.9&&ov(tk(a.o.join(' ')),tk(b.o.join(' ')))>=.85;
-function merge(o,x){if(x.docNumber!=null&&o.docNumber==null)o.docNumber=x.docNumber;if(x.o.length>o.o.length){o.q=x.q;o.o=x.o;if(x.docNumber!=null)o.docNumber=x.docNumber;if(x.a!==null){o.a=x.a;o.ai=!!x.ai;o.source=x.source}return true}if(x.a!==null&&x.o.length===o.o.length&&(o.a===null||o.ai||!x.ai)){o.a=x.a;o.ai=!!x.ai;o.source=x.source;return true}if(x.ai)o.ai=true;return false}
+// Ưu tiên số câu gốc trong Word để nhận ra bản cũ bị thiếu phương án.
+// Chỉ ghép theo số câu khi nội dung câu hỏi vẫn đủ giống, tránh ghép nhầm câu khác.
+const same=(a,b)=>{
+ const qsim=sim(tk(a.q),tk(b.q));
+ if(a.docNumber!=null&&b.docNumber!=null&&Number(a.docNumber)===Number(b.docNumber))return qsim>=.75;
+ return qsim>=.9&&ov(tk((a.o||[]).filter(Boolean).join(' ')),tk((b.o||[]).filter(Boolean).join(' ')))>=.85;
+};
+const optionCount=x=>(x.o||[]).filter(v=>String(v||'').trim()).length;
+function merge(o,x){
+ if(x.docNumber!=null)o.docNumber=x.docNumber;
+ const oldCount=optionCount(o),newCount=optionCount(x);
+ // Bản nhập mới đầy đủ hơn sẽ thay bản cũ; không để đáp án D bị dồn thành C.
+ if(newCount>oldCount || (newCount===oldCount&&x.o.length>o.o.length)){
+  o.q=x.q;o.o=x.o.slice();
+  if(x.a!==null){o.a=x.a;o.ai=!!x.ai;o.source=x.source}
+  else if(o.a!==null&&o.a>=o.o.length)o.a=null;
+  if(x.answerText)o.answerText=x.answerText;
+  return true;
+ }
+ if(newCount===oldCount&&x.a!==null&&(o.a===null||o.ai||!x.ai)){
+  o.a=x.a;o.ai=!!x.ai;o.source=x.source;
+  if(x.answerText)o.answerText=x.answerText;
+  return true;
+ }
+ if(x.ai)o.ai=true;
+ return false;
+}
 function parseMarked(t){
  const G='⟦ĐÚNG⟧',R='⟦SAI⟧',out=[];let c=null,pend=false,fill=null;
  const push=()=>{if(c){const q=c.q.join(' ').trim();if(q&&c.o.length>=2&&c.o.every(Boolean))out.push({q,o:c.o,a:c.a,source:'text'})}c=null};
@@ -204,38 +229,60 @@ function wText(el){
  const walk=n=>{let out='';for(const c of n.childNodes||[]){if(c.nodeType===3){out+=c.nodeValue||'';continue}const tag=c.localName;if(tag==='t')out+=c.textContent||'';else if(tag==='tab')out+='\t';else if(tag==='br'||tag==='cr')out+='\n';else out+=walk(c)}return out};
  return walk(el).replace(/\u00a0/g,' ').replace(/[ \t]+\n/g,'\n').trim();
 }
-function wNum(p){let n=p.getElementsByTagNameNS(WNS,'numId')[0];if(!n)n=p.querySelector('numId');return n?(n.getAttributeNS(WNS,'val')||n.getAttribute('w:val')||n.getAttribute('val')):null}
-function cleanCellParas(tc){return [...tc.children].filter(x=>x.localName==='p').map(p=>({text:wText(p),num:wNum(p)})).filter(x=>x.text)}
+function wNumInfo(p){
+ const np=p.getElementsByTagNameNS(WNS,'numPr')[0];
+ if(!np)return {id:null,level:'0'};
+ const n=np.getElementsByTagNameNS(WNS,'numId')[0],l=np.getElementsByTagNameNS(WNS,'ilvl')[0];
+ return {id:n?(n.getAttributeNS(WNS,'val')||n.getAttribute('w:val')||n.getAttribute('val')):null,level:l?(l.getAttributeNS(WNS,'val')||l.getAttribute('w:val')||'0'):'0'};
+}
+function cleanCellParas(tc){return [...tc.children].filter(x=>x.localName==='p').map(p=>({text:wText(p),...wNumInfo(p)})).filter(x=>x.text)}
 function parseDocxXml(xml,numberingXml){
  const doc=new DOMParser().parseFromString(xml,'application/xml');if(doc.querySelector('parsererror'))throw new Error('File Word bị lỗi cấu trúc.');
  const numDoc=new DOMParser().parseFromString(numberingXml||'<w:numbering xmlns:w="'+WNS+'"/>','application/xml');
- const numMap={};for(const n of numDoc.getElementsByTagNameNS(WNS,'num')){const id=n.getAttributeNS(WNS,'numId'),a=n.getElementsByTagNameNS(WNS,'abstractNumId')[0];if(a)numMap[id]=a.getAttributeNS(WNS,'val')}
+ const abstract={},numFmt={};
+ for(const a of numDoc.getElementsByTagNameNS(WNS,'abstractNum')){const id=a.getAttributeNS(WNS,'abstractNumId');abstract[id]=[...a.getElementsByTagNameNS(WNS,'lvl')].map(l=>{const il=l.getAttributeNS(WNS,'ilvl')||'0',f=l.getElementsByTagNameNS(WNS,'numFmt')[0];return [il,f?f.getAttributeNS(WNS,'val'):'bullet']})}
+ for(const n of numDoc.getElementsByTagNameNS(WNS,'num')){const id=n.getAttributeNS(WNS,'numId'),a=n.getElementsByTagNameNS(WNS,'abstractNumId')[0],aid=a&&a.getAttributeNS(WNS,'val');if(aid&&abstract[aid])numFmt[id]=Object.fromEntries(abstract[aid])}
  const tables=[...doc.getElementsByTagNameNS(WNS,'tbl')],out=[],issues=[];let current=null;
  const push=()=>{
   if(!current)return;
   const q=current.q.replace(/\s+/g,' ').trim();
-  const byLabel=new Map();for(let i=0;i<current.opts.length;i++){const z=current.opts[i],label=/^[A-F]$/.test(z.label||'')?z.label:'ABCDEF'[i];if(z.text.trim())byLabel.set(label,z.text.trim())}
-  const opts=[...byLabel.keys()].sort().map(k=>byLabel.get(k));
-  let a=null,answerText='';if(current.answer){const m=current.answer.match(/^\s*([A-F])\s*$/i);if(m){const ix='ABCDEF'.indexOf(m[1].toUpperCase());if(ix>=0&&ix<opts.length)a=ix}else answerText=current.answer.trim()}
-  if(q){const dataOnly=opts.length<2;out.push({q,o:opts,a,ai:false,source:dataOnly?'docx-data':a===null?'unknown':'text',answerText,docNumber:current.no});if(dataOnly)issues.push({number:current.no,kind:'few-options',detail:opts.length?'Chỉ nhận diện được '+opts.length+' phương án':'Không tìm thấy phương án A/B/C/D',answer:answerText})}
+  const byLabel=new Map();for(let i=0;i<current.opts.length;i++){const z=current.opts[i],label=/^[A-F]$/.test(z.label||'')?z.label:'ABCDEF'[i];if(z.text.trim()){if(byLabel.has(label))issues.push({number:current.no,kind:'label-mismatch',detail:'Nhãn '+label+' xuất hiện nhiều hơn một lần'});byLabel.set(label,z.text.trim())}}
+  // Giữ vị trí theo đúng nhãn A-F. Nếu thiếu B, để trống vị trí B và báo lỗi,
+  // tuyệt đối không nén C thành B hoặc D thành C.
+  const letters='ABCDEF',last=Math.max(-1,...[...byLabel.keys()].map(k=>letters.indexOf(k))),opts=last<0?[]:Array.from({length:last+1},(_,i)=>byLabel.get(letters[i])||'');
+  const missingLabels=opts.map((v,i)=>v?'':letters[i]).filter(Boolean);
+  let a=null,answerText='';if(current.answer){const m=current.answer.match(/^\s*([A-F])\s*$/i);if(m){const ix=letters.indexOf(m[1].toUpperCase());if(ix>=0&&ix<opts.length&&opts[ix])a=ix;else answerText=current.answer.trim()}else answerText=current.answer.trim()}
+  if(q){const dataOnly=opts.filter(Boolean).length<2||missingLabels.length>0;out.push({q,o:opts,a,ai:false,source:dataOnly?'docx-data':a===null?'unknown':'text',answerText,docNumber:current.no});if(dataOnly)issues.push({number:current.no,kind:'few-options',detail:missingLabels.length?'Thiếu phương án '+missingLabels.join(', '):opts.filter(Boolean).length?'Chỉ nhận diện được '+opts.filter(Boolean).length+' phương án':'Không tìm thấy đủ phương án',answer:answerText})}
   else issues.push({number:current.no,kind:'empty-question',detail:'Có số câu nhưng không đọc được nội dung'});
   current=null;
  };
- const appendText=(raw,hasNum,paragraphCount,paragraphIndex)=>{
+ const addOption=(label,text)=>{if(!text)return;const expected='ABCDEF'[current.opts.length]||'F';current.opts.push({label:label||expected,text:text.trim()})};
+ const appendParagraph=(para)=>{
   if(!current)return;
-  const lines=String(raw||'').split(/\n+/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);
-  for(const t of lines){
-   const re=/(?:^|\s)([A-F])[.)]\s*/g;let m,marks=[];while((m=re.exec(t)))marks.push({i:m.index,at:re.lastIndex,label:m[1]});
-   if(marks.length){const prefix=t.slice(0,marks[0].i).trim();if(prefix){if(current.opts.length)current.opts[current.opts.length-1].text+=' '+prefix;else current.q+=(current.q?' ':'')+prefix}
-    for(let i=0;i<marks.length;i++){const end=i+1<marks.length?marks[i+1].i:t.length;let val=t.slice(marks[i].at,end).trim();if(!val)continue;const expected='ABCDEF'[current.opts.length]||'F';if(marks[i].label!==expected){issues.push({number:current.no,kind:'label-mismatch',detail:`Nhãn phương án trong file là ${marks[i].label}, nhưng đây là phương án thứ ${current.opts.length+1}.`});val=marks[i].label+'. '+val}current.opts.push({label:expected,text:val})}
+  const text=String(para.text||'').trim();if(!text)return;
+  const fmt=para.id?(numFmt[para.id]||{})[para.level||'0']||'bullet':'none';
+  // Chỉ numbering kiểu chữ cái (A, B, C...) mới được xem là phương án tự động.
+  // Bullet, số thứ tự 1/2/3 và các danh sách ý trong thân câu luôn được giữ trong nội dung câu hỏi.
+  const isAlphaList=fmt==='upperLetter'||fmt==='lowerLetter';
+  const lines=text.split(/\n+/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);
+  for(const line of lines){
+   const labelMatch=line.match(/^([A-F])[.)]\s*(.+)$/i);
+   const multi=[...line.matchAll(/(?:^|\s)([A-F])[.)]\s*/gi)];
+   if(labelMatch){addOption(labelMatch[1].toUpperCase(),labelMatch[2]);current.afterPrompt=true;continue}
+   if(multi.length>1){
+    const first=multi[0].index;
+    if(first>0&&!current.afterPrompt){current.q+=(current.q?' ':'')+line.slice(0,first).trim();current.afterPrompt=true}
+    for(let i=0;i<multi.length;i++){const a=multi[i],begin=a.index+a[0].length,end=i+1<multi.length?multi[i+1].index:line.length;addOption(a[1].toUpperCase(),line.slice(begin,end).trim())}
     continue;
    }
-   const prev=current.opts[current.opts.length-1],continuation=prev&&(/[,:;\-–]$/.test(prev.text)||/^[a-zà-ỹ([{]/.test(t));
-   // Đoạn có numbering của Word là một phương án, kể cả khi câu chưa có A nào.
-   if(hasNum&&!continuation){current.opts.push({label:'ABCDEF'[current.opts.length]||'F',text:t});continue}
-   if(!current.opts.length){current.q+=(current.q?' ':'')+t;continue}
-   if(paragraphCount>1&&paragraphIndex>0&&!continuation){current.opts.push({label:'ABCDEF'[current.opts.length]||'F',text:t});continue}
-   if(prev)prev.text+=' '+t;else current.q+=' '+t;
+   if(isAlphaList){addOption(null,line);current.afterPrompt=true;continue}
+   // Không lấy gạch đầu dòng làm phương án. Chỉ bắt đầu nhóm phương án không nhãn
+   // sau khi câu dẫn đã kết thúc bằng dấu hỏi hoặc dấu hai chấm.
+   const promptEnd=/[?:]\s*$/.test(line);
+   if(current.afterPrompt&&current.opts.length){addOption(null,line);continue}
+   if(current.afterPrompt&&!current.opts.length){addOption(null,line);continue}
+   current.q+=(current.q?' ':'')+line;
+   if(promptEnd)current.afterPrompt=true;
   }
  };
  for(const tbl of tables){
@@ -247,11 +294,11 @@ function parseDocxXml(xml,numberingXml){
    const body=qps.map(x=>x.text).join(' ');
    if(/STT/i.test(first)||/NỘI DUNG CÂU HỎI/i.test(body))continue;
    const nm=first.match(/^\s*(\d{1,4})\s*$/);
-   if(nm){push();current={no:+nm[1],q:'',opts:[],answer:''};}
+   if(nm){push();current={no:+nm[1],q:'',opts:[],answer:'',afterPrompt:false};}
    else if(!current){if(body)issues.push({number:null,kind:'orphan',detail:'Đoạn nội dung không gắn được với số câu: '+body.slice(0,100)});continue;}
    if(!current)continue;
    if(answer)current.answer=(current.answer+' '+answer).trim();
-   for(let pi=0;pi<qps.length;pi++)appendText(qps[pi].text,!!qps[pi].num,qps.length,pi);
+   for(const para of qps)appendParagraph(para);
   }
  }
  push();out.issues=issues;return out;
