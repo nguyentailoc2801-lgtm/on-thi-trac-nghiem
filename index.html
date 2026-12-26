@@ -46,7 +46,7 @@ textarea{width:100%}input[type=number]{width:90px}.full{width:100%}
 @media(max-width:420px){.bank-nav-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(max-width:420px){.bar{top:58px;right:8px;gap:8px;padding:7px}.bar-actions{gap:10px}.qnav-grid{grid-template-columns:repeat(5,minmax(0,1fr))}button.b{padding:9px 11px;font-size:14px}}
 
-.bank-float{position:fixed;right:max(12px,calc((100vw - 720px)/2 + 12px));bottom:18px;z-index:50;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.bank-float{position:fixed;right:max(12px,calc((100vw - 720px)/2 + 12px));top:76px;bottom:auto;z-index:50;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .bank-float-btn{border:1px solid var(--bd);border-radius:999px;background:var(--card);color:var(--tx);box-shadow:0 3px 14px #0003;padding:8px 11px;font:600 12px system-ui;display:flex;align-items:center;gap:5px;cursor:pointer}
 .bank-float-btn span{white-space:nowrap}
 .bank-float-panel{width:min(300px,calc(100vw - 28px));max-height:min(48dvh,360px);overflow:auto;padding:10px;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:0 5px 22px #0003}
@@ -213,13 +213,17 @@ function parseDocxXml(xml,numberingXml){
  for(const tbl of tables){const rows=[...tbl.getElementsByTagNameNS(WNS,'tr')];for(const tr of rows){const cells=[...tr.children].filter(x=>x.localName==='tc');if(cells.length<3)continue;const first=cleanCellParas(cells[0]).map(x=>x.text).join(' ').trim();const qps=cleanCellParas(cells[1]);const ans=cleanCellParas(cells[cells.length-1]).map(x=>x.text).join(' ').trim();if(/STT/i.test(first)||/NỘI DUNG CÂU HỎI/i.test(qps.map(x=>x.text).join(' ')))continue;
  const nm=first.match(/^\s*(\d{1,4})\s*$/);if(nm){push();current={no:+nm[1],q:'',opts:[],answer:ans};seenNums.clear()}else if(!current){continue}else if(ans)current.answer=(current.answer+' '+ans).trim();
  if(!current)continue;
- const hasMarkers=qps.some(p=>/(?:^|\s)[A-F][.)]\s*/.test(p.text));let optionMode=current.opts.length>0;
+ let optionMode=current.opts.length>0;
+ // Một hàng câu hỏi trong Word có thể bị ngắt qua trang thành nhiều bảng.
+ // Ghép mọi đoạn văn trước lựa chọn A/B/C... vào thân câu; các đoạn đánh số
+ // tiếp theo sau khi đã gặp lựa chọn được nối thành các phương án còn lại.
  for(let pi=0;pi<qps.length;pi++){const p=qps[pi];let t=p.text;if(!t)continue;const marks=[];const re=/(?:^|\s)([A-F])[.)]\s*/g;let m;while((m=re.exec(t)))marks.push({i:m.index,at:re.lastIndex,label:m[1]});
-  if(marks.length){const prefix=t.slice(0,marks[0].i).trim();if(prefix){if(current.q&&!optionMode&&pi===0)current.q+=' '+prefix;else if(optionMode||pi>0)current.opts.push({label:'ABCDEF'[current.opts.length]||'F',text:prefix});else current.q+=(current.q?' ':'')+prefix}
-   for(let mi=0;mi<marks.length;mi++){const e=mi+1<marks.length?marks[mi+1].i:t.length;const val=t.slice(marks[mi].at,e).trim();if(val)current.opts.push({label:marks[mi].label,text:val})}optionMode=true;continue}
-  if(pi===0&&!optionMode&&!p.num){current.q+=(current.q?' ':'')+t;continue}
-  if(optionMode||p.num||hasMarkers){const prev=current.opts[current.opts.length-1];const continuation=optionMode&&!p.num&&prev&&(/[,:;]$/.test(prev.text)||/^[a-zà-ỹ([{]/.test(t));if(continuation)prev.text+=' '+t;else current.opts.push({label:'ABCDEF'[current.opts.length]||'F',text:t});optionMode=true;continue}
-  if(current.opts.length)current.opts[current.opts.length-1].text+=' '+t;else current.q+=(current.q?' ':'')+t;
+  if(marks.length){const prefix=t.slice(0,marks[0].i).trim();if(prefix){if(optionMode&&current.opts.length)current.opts[current.opts.length-1].text+=' '+prefix;else current.q+=(current.q?' ':'')+prefix}
+   for(let mi=0;mi<marks.length;mi++){const end=mi+1<marks.length?marks[mi+1].i:t.length;const val=t.slice(marks[mi].at,end).trim();if(val)current.opts.push({label:marks[mi].label,text:val})}optionMode=true;continue}
+  if(!optionMode&&!p.num){current.q+=(current.q?' ':'')+t;continue}
+  if(p.num){current.opts.push({label:'ABCDEF'[current.opts.length]||'F',text:t});optionMode=true;continue}
+  const prev=current.opts[current.opts.length-1];const continuation=prev&&(/[,:;]$/.test(prev.text)||/^[a-zà-ỹ([{]/.test(t));
+  if(continuation)prev.text+=' '+t;else current.opts.push({label:'ABCDEF'[current.opts.length]||'F',text:t});optionMode=true;
  }
  }
  }
