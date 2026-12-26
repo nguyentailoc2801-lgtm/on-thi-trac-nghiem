@@ -266,15 +266,22 @@ function parseDocxXml(xml,numberingXml){
   const isAlphaList=fmt==='upperLetter'||fmt==='lowerLetter';
   const lines=text.split(/\n+/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);
   for(const line of lines){
-   const labelMatch=line.match(/^([A-F])[.)]\s*(.+)$/i);
+   // Tách các phương án A. ... B. ... C. ... ngay cả khi Word đặt
+   // nhiều phương án trên CÙNG MỘT đoạn và chỉ ngăn cách bằng dấu cách.
+   // Phải kiểm tra nhiều nhãn trước labelMatch, nếu không cả dòng bắt đầu
+   // bằng A. sẽ bị nuốt thành một phương án duy nhất.
    const multi=[...line.matchAll(/(?:^|\s)([A-F])[.)]\s*/gi)];
-   if(labelMatch){addOption(labelMatch[1].toUpperCase(),labelMatch[2]);current.afterPrompt=true;continue}
    if(multi.length>1){
     const first=multi[0].index;
     if(first>0&&!current.afterPrompt){current.q+=(current.q?' ':'')+line.slice(0,first).trim();current.afterPrompt=true}
-    for(let i=0;i<multi.length;i++){const a=multi[i],begin=a.index+a[0].length,end=i+1<multi.length?multi[i+1].index:line.length;addOption(a[1].toUpperCase(),line.slice(begin,end).trim())}
-    continue;
+    for(let i=0;i<multi.length;i++){
+     const a=multi[i],begin=a.index+a[0].length,end=i+1<multi.length?multi[i+1].index:line.length;
+     addOption(a[1].toUpperCase(),line.slice(begin,end).trim());
+    }
+    current.afterPrompt=true;continue;
    }
+   const labelMatch=line.match(/^([A-F])[.)]\s*(.+)$/i);
+   if(labelMatch){addOption(labelMatch[1].toUpperCase(),labelMatch[2]);current.afterPrompt=true;continue}
    if(isAlphaList){addOption(null,line);current.afterPrompt=true;continue}
    // Không lấy gạch đầu dòng làm phương án. Chỉ bắt đầu nhóm phương án không nhãn
    // sau khi câu dẫn đã kết thúc bằng dấu hỏi hoặc dấu hai chấm.
