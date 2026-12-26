@@ -114,7 +114,9 @@ function merge(o,x){
  if(x.docNumber!=null)o.docNumber=x.docNumber;
  const oldCount=optionCount(o),newCount=optionCount(x);
  // Bản nhập mới đầy đủ hơn sẽ thay bản cũ; không để đáp án D bị dồn thành C.
- if(newCount>oldCount || (newCount===oldCount&&x.o.length>o.o.length)){
+ if(newCount>oldCount || (newCount===oldCount&&newCount>=2)){
+  // Khi nhập lại DOCX, nếu số lựa chọn bằng nhau thì vẫn cập nhật nội dung
+  // từng lựa chọn để sửa bản cũ bị gộp/sai chữ; không giữ bản lỗi chỉ vì cùng số lượng.
   o.q=x.q;o.o=x.o.slice();
   if(x.a!==null){o.a=x.a;o.ai=!!x.ai;o.source=x.source}
   else if(o.a!==null&&o.a>=o.o.length)o.a=null;
@@ -270,13 +272,24 @@ function parseDocxXml(xml,numberingXml){
    // nhiều phương án trên CÙNG MỘT đoạn và chỉ ngăn cách bằng dấu cách.
    // Phải kiểm tra nhiều nhãn trước labelMatch, nếu không cả dòng bắt đầu
    // bằng A. sẽ bị nuốt thành một phương án duy nhất.
-   const multi=[...line.matchAll(/(?:^|\s)([A-F])[.)]\s*/gi)];
-   if(multi.length>1){
-    const first=multi[0].index;
+   // Đọc nhãn A-F bằng vị trí bắt đầu thực của từng nhãn. Dùng lookbehind-free
+   // scanner để không nuốt khoảng trắng phân cách vào phần nội dung đáp án kế tiếp.
+   // Ví dụ: 'A. Đúng          B. Sai' phải tạo đúng hai lựa chọn, kể cả khi
+   // chúng nằm chung một paragraph của Word.
+   const labelRe=/(^|[\s\u00a0])([A-F])[.)](?=\s|$)/gi;
+   const marks=[];let lm;
+   while((lm=labelRe.exec(line))!==null){
+    const labelStart=lm.index+(lm[1]?lm[1].length:0);
+    let contentStart=labelRe.lastIndex;
+    while(contentStart<line.length&&/[\s\u00a0]/.test(line[contentStart]))contentStart++;
+    marks.push({label:lm[2].toUpperCase(),labelStart,contentStart});
+   }
+   if(marks.length>1){
+    const first=marks[0].labelStart;
     if(first>0&&!current.afterPrompt){current.q+=(current.q?' ':'')+line.slice(0,first).trim();current.afterPrompt=true}
-    for(let i=0;i<multi.length;i++){
-     const a=multi[i],begin=a.index+a[0].length,end=i+1<multi.length?multi[i+1].index:line.length;
-     addOption(a[1].toUpperCase(),line.slice(begin,end).trim());
+    for(let i=0;i<marks.length;i++){
+     const a=marks[i],end=i+1<marks.length?marks[i+1].labelStart:line.length;
+     addOption(a.label,line.slice(a.contentStart,end).trim());
     }
     current.afterPrompt=true;continue;
    }
