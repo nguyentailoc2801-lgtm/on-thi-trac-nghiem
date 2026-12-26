@@ -106,7 +106,12 @@ const ov=(a,b)=>{let i=0;for(const w of a)if(b.has(w))i++;return i/(Math.min(a.s
 // Chỉ ghép theo số câu khi nội dung câu hỏi vẫn đủ giống, tránh ghép nhầm câu khác.
 const same=(a,b)=>{
  const qsim=sim(tk(a.q),tk(b.q));
- if(a.docNumber!=null&&b.docNumber!=null&&Number(a.docNumber)===Number(b.docNumber))return qsim>=.75;
+ // Hai câu có số thứ tự gốc khác nhau tuyệt đối không được coi là trùng.
+ // Điều này ngăn câu 1, câu 15 hoặc các câu gần giống bị xóa/ghép nhầm.
+ if(a.docNumber!=null&&b.docNumber!=null){
+  if(Number(a.docNumber)!==Number(b.docNumber))return false;
+  return qsim>=.75;
+ }
  return qsim>=.9&&ov(tk((a.o||[]).filter(Boolean).join(' ')),tk((b.o||[]).filter(Boolean).join(' ')))>=.85;
 };
 const optionCount=x=>(x.o||[]).filter(v=>String(v||'').trim()).length;
@@ -114,9 +119,11 @@ function merge(o,x){
  if(x.docNumber!=null)o.docNumber=x.docNumber;
  const oldCount=optionCount(o),newCount=optionCount(x);
  // Bản nhập mới đầy đủ hơn sẽ thay bản cũ; không để đáp án D bị dồn thành C.
- if(newCount>oldCount || (newCount===oldCount&&newCount>=2)){
-  // Khi nhập lại DOCX, nếu số lựa chọn bằng nhau thì vẫn cập nhật nội dung
-  // từng lựa chọn để sửa bản cũ bị gộp/sai chữ; không giữ bản lỗi chỉ vì cùng số lượng.
+ const importedOptionsComplete=newCount>=2&&(x.o||[]).length>=2&&(x.o||[]).every(v=>String(v||'').trim());
+ const oldOptionsComplete=oldCount>=2&&(o.o||[]).length>=2&&(o.o||[]).every(v=>String(v||'').trim());
+ if(importedOptionsComplete&&(newCount>oldCount || newCount===oldCount)){
+  // Chỉ thay dữ liệu cũ bằng bản nhập mới khi toàn bộ phương án đều có nội dung.
+  // Bản Word thiếu phương án không bao giờ được phép ghi đè bản đang có.
   o.q=x.q;o.o=x.o.slice();
   if(x.a!==null){o.a=x.a;o.ai=!!x.ai;o.source=x.source}
   else if(o.a!==null&&o.a>=o.o.length)o.a=null;
@@ -163,7 +170,8 @@ function createSet(name){const s={id:'s'+uid(),name:name||('Bộ '+(LS.sets.leng
 function target(){let s=LS.sets.find(x=>x.id===cur)||LS.sets[0];return s?s.id:createSet('Bộ 1')}
 function addQs(sid,qs){const s=LS.sets.find(x=>x.id===sid);let n=0,d=0;
  for(const raw of qs){const x=fixQ(raw);const k=s.items.find(o=>same(o,x));if(k){merge(k,x);d++;continue}s.items.push({q:x.q,o:x.o,a:x.a,ai:x.ai===true,source:x.source||(x.ai?'ai':x.a!==null?'text':'unknown'),answerText:x.answerText||'',...(x.docNumber!=null?{docNumber:x.docNumber}:{})});n++}save();return [n,d]}
-function dedupeSet(sid){const s=LS.sets.find(x=>x.id===sid),keep=[];let r=0;for(const x of s.items){const k=keep.find(o=>same(o,x));if(k){merge(k,x);r++}else keep.push(x)}s.items=keep;save();return r}
+// Giữ tương thích với các chỗ gọi cũ nhưng tuyệt đối không xóa/ghép hàng loạt.
+function dedupeSet(sid){return 0}
 function importText(t){
  let v=null;try{v=JSON.parse(t)}catch(e){}
  if(Array.isArray(v)){const qs=clean(v);if(!qs.length)throw new Error('JSON không có câu hợp lệ');const sid=target(),[n,d]=addQs(sid,qs);return `Thêm ${n} câu vào "${get(sid).s.name}"${d?`, bỏ ${d} câu trùng`:''}.`}
@@ -336,7 +344,7 @@ function parseDocxXml(xml,numberingXml){
  push();out.issues=issues;return out;
 }
 async function readDocx(file){if(!window.JSZip)throw new Error('Không tải được bộ đọc DOCX. Hãy kiểm tra kết nối mạng rồi thử lại.');const zip=await JSZip.loadAsync(file);const d=zip.file('word/document.xml'),n=zip.file('word/numbering.xml');if(!d)throw new Error('Không tìm thấy nội dung Word trong file.');return parseDocxXml(await d.async('string'),n?await n.async('string'):'')}
-async function runDocx(files){if(busy||!files.length)return;busy=true;log='';prog='Đang đọc cấu trúc bảng Word...';render(true);try{const qs=[],issues=[];for(const f of files){const a=await readDocx(f);qs.push(...a);issues.push(...(a.issues||[]));prog=`Đã đọc ${a.length} câu từ ${f.name}\n`;render(true)}if(!qs.length)throw new Error('Không tìm thấy bảng câu hỏi 3 cột STT – Nội dung câu hỏi – Đáp án.');const sid=target(),removedOld=dedupeSet(sid),[n,d]=addQs(sid,qs);const dataOnly=qs.filter(x=>x.source==='docx-data');const fmt=x=>x.docNumber!=null?'Câu '+x.docNumber:'Không rõ số câu';log=`Đã đọc ${qs.length} câu có số thứ tự trong file Word. Thêm mới ${n} câu, bỏ qua/ghép ${d} câu trùng; dọn ${removedOld} câu trùng cũ.`;if(dataOnly.length)log+=`\n\nCẦN KIỂM TRA (${dataOnly.length} câu):\n`+dataOnly.map(x=>`${fmt(x)} – ${x.o.length?`chỉ nhận diện ${x.o.length} phương án`:'không có phương án A/B/C/D'}${x.answerText?`; đáp án trong file: ${x.answerText}`:'; chưa có đáp án'}`).join('\n');const orphan=issues.filter(x=>x.kind==='orphan');if(orphan.length)log+=`\n\nĐOẠN CHƯA GHÉP ĐƯỢC (${orphan.length} đoạn):\n`+orphan.map(x=>x.detail).join('\n');const mismatch=issues.filter(x=>x.kind==='label-mismatch');if(mismatch.length)log+=`\n\nNHÃN ĐÁP ÁN KHÔNG KHỚP TRONG FILE (${mismatch.length} vị trí):\n`+mismatch.map(x=>`Câu ${x.number}: ${x.detail}`).join('\n');const missing=LS.sets.find(x=>x.id===sid).items.filter(x=>x.a===null&&x.source!=='docx-data').length;if(missing){busy=false;render(true);await solveAllMissing(sid)}}catch(e){log='Lỗi đọc Word: '+e.message}finally{prog='';busy=false;render(true)}}
+async function runDocx(files){if(busy||!files.length)return;busy=true;log='';prog='Đang đọc cấu trúc bảng Word...';render(true);try{const qs=[],issues=[];for(const f of files){const a=await readDocx(f);qs.push(...a);issues.push(...(a.issues||[]));prog=`Đã đọc ${a.length} câu từ ${f.name}\n`;render(true)}if(!qs.length)throw new Error('Không tìm thấy bảng câu hỏi 3 cột STT – Nội dung câu hỏi – Đáp án.');const sid=target(),[n,d]=addQs(sid,qs);const dataOnly=qs.filter(x=>x.source==='docx-data');const fmt=x=>x.docNumber!=null?'Câu '+x.docNumber:'Không rõ số câu';log=`Đã đọc ${qs.length} câu có số thứ tự trong file Word. Thêm mới ${n} câu, cập nhật/ghép ${d} câu cùng số thứ tự. Không tự xóa câu cũ hoặc dọn câu trùng.`;if(dataOnly.length)log+=`\n\nCẦN KIỂM TRA (${dataOnly.length} câu):\n`+dataOnly.map(x=>`${fmt(x)} – ${x.o.length?`chỉ nhận diện ${x.o.length} phương án`:'không có phương án A/B/C/D'}${x.answerText?`; đáp án trong file: ${x.answerText}`:'; chưa có đáp án'}`).join('\n');const orphan=issues.filter(x=>x.kind==='orphan');if(orphan.length)log+=`\n\nĐOẠN CHƯA GHÉP ĐƯỢC (${orphan.length} đoạn):\n`+orphan.map(x=>x.detail).join('\n');const mismatch=issues.filter(x=>x.kind==='label-mismatch');if(mismatch.length)log+=`\n\nNHÃN ĐÁP ÁN KHÔNG KHỚP TRONG FILE (${mismatch.length} vị trí):\n`+mismatch.map(x=>`Câu ${x.number}: ${x.detail}`).join('\n');const missing=LS.sets.find(x=>x.id===sid).items.filter(x=>x.a===null&&x.source!=='docx-data').length;if(missing){busy=false;render(true);await solveAllMissing(sid)}}catch(e){log='Lỗi đọc Word: '+e.message}finally{prog='';busy=false;render(true)}}
 async function runFiles(files){const docs=files.filter(f=>/\.docx$/i.test(f.name)||f.type==='application/vnd.openxmlformats-officedocument.wordprocessingml.document');const media=files.filter(f=>f.type.startsWith('image/')||f.type.startsWith('video/'));if(docs.length)await runDocx(docs);if(media.length)await runImages(media)}
 
 async function runImages(files){
